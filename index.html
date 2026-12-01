@@ -10,86 +10,38 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="data.js"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: {
-            sans: ['Cairo', 'sans-serif'],
-          },
-          colors: {
-            primary: '#1d4ed8',
-            secondary: '#7c3aed',
-          }
+          fontFamily: { sans: ['Cairo', 'sans-serif'] },
+          colors: { primary: '#1d4ed8', secondary: '#7c3aed' }
         }
       }
     }
   </script>
   <style>
-    body {
-      font-family: 'Cairo', sans-serif;
-      background-color: #f1f5f9;
-      color: #0f172a;
-    }
-    .glass-card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
-    }
+    body { font-family: 'Cairo', sans-serif; background-color: #f1f5f9; color: #0f172a; }
+    .glass-card { background: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
     @media print {
-      body {
-        background: #ffffff !important;
-        margin: 0;
-        padding: 0;
-        font-size: 11px;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
-      .no-print {
-        display: none !important;
-      }
-      .print-container {
-        box-shadow: none !important;
-        border: none !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        width: 100% !important;
-        max-width: 100% !important;
-      }
-      .domain-section {
-        page-break-inside: avoid;
-        break-inside: avoid;
-        margin-bottom: 14px;
-      }
-      table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 10px;
-      }
-      th, td {
-        border: 1px solid #cbd5e1 !important;
-        padding: 4px 6px !important;
-      }
-      th {
-        background-color: #1d4ed8 !important;
-        color: #ffffff !important;
-      }
-      .row-failed {
-        background-color: #fee2e2 !important;
-      }
-      .row-skipped {
-        background-color: #fef3c7 !important;
-      }
-      .row-correct {
-        background-color: #dcfce7 !important;
-      }
+      body { background: #ffffff !important; margin: 0; padding: 0; font-size: 11px; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      .no-print { display: none !important; }
+      .print-container { box-shadow: none !important; border: none !important; padding: 0 !important; margin: 0 !important; width: 100% !important; max-width: 100% !important; }
+      .domain-section { page-break-inside: avoid; break-inside: avoid; margin-bottom: 14px; }
+      table { width: 100%; border-collapse: collapse; font-size: 10px; }
+      th, td { border: 1px solid #cbd5e1 !important; padding: 4px 6px !important; }
+      th { background-color: #1d4ed8 !important; color: #ffffff !important; }
+      .row-failed { background-color: #fee2e2 !important; }
+      .row-skipped { background-color: #fef3c7 !important; }
+      .row-correct { background-color: #dcfce7 !important; }
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 left-5 z-50 hidden transform transition-all duration-300 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-2xl flex items-center gap-3 text-sm font-semibold no-print">
+  <div id="toast" class="fixed bottom-5 left-5 z-50 hidden bg-slate-900 text-white px-5 py-3 rounded-xl shadow-2xl flex items-center gap-3 text-sm font-semibold no-print">
     <span id="toast-icon">ℹ️</span>
     <span id="toast-msg"></span>
   </div>
@@ -106,9 +58,7 @@
   <div id="view-auth" class="flex-1 flex items-center justify-center p-4 bg-gradient-to-br from-blue-900 via-indigo-900 to-slate-900">
     <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-8">
       <div class="text-center mb-6">
-        <div class="w-16 h-16 bg-blue-100 text-blue-700 rounded-2xl flex items-center justify-center mx-auto mb-3 text-3xl font-extrabold shadow-inner">
-          📊
-        </div>
+        <div class="w-16 h-16 bg-blue-100 text-blue-700 rounded-2xl flex items-center justify-center mx-auto mb-3 text-3xl font-extrabold shadow-inner">📊</div>
         <h1 class="text-2xl font-extrabold text-slate-800">برنامج بورتيج للتقييم النمائي</h1>
         <p class="text-slate-500 text-sm mt-1">منصة المراكز المتعددة لإدارة التقييم والتقارير</p>
       </div>
@@ -117,12 +67,12 @@
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني</label>
           <input type="email" id="login-email" required placeholder="name@center.com" dir="ltr"
-            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none text-left" />
+            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 outline-none text-left" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label>
           <input type="password" id="login-password" required placeholder="••••••••" dir="ltr"
-            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none text-left" />
+            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 outline-none text-left" />
         </div>
         <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-lg shadow-blue-600/30 transition">
           دخول إلى النظام
@@ -132,13 +82,11 @@
     </div>
   </div>
 
-  <!-- ==================== NAVBAR (Authenticated) ==================== -->
+  <!-- ==================== NAVBAR ==================== -->
   <header id="main-navbar" class="hidden bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
       <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('dashboard')">
-        <div class="w-10 h-10 bg-blue-600 text-white rounded-xl flex items-center justify-center font-extrabold text-xl shadow">
-          ب
-        </div>
+        <div class="w-10 h-10 bg-blue-600 text-white rounded-xl flex items-center justify-center font-extrabold text-xl shadow">ب</div>
         <div>
           <h1 class="font-extrabold text-slate-800 text-base sm:text-lg leading-tight">بورتيج للتقييم النمائي</h1>
           <p id="nav-center-name" class="text-[11px] font-bold text-indigo-600 hidden sm:block">الإدارة العامة</p>
@@ -146,23 +94,15 @@
       </div>
 
       <div class="flex items-center gap-2 sm:gap-3">
-        <button onclick="navigateTo('dashboard')" class="px-3 py-2 rounded-lg text-sm font-bold text-slate-700 hover:bg-slate-100 transition">
-          📋 الحالات
-        </button>
-        <button id="nav-centers-btn" onclick="navigateTo('centers')" class="hidden px-3 py-2 rounded-lg text-sm font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition">
-          🏢 المراكز
-        </button>
-        <button id="nav-users-btn" onclick="navigateTo('users')" class="hidden px-3 py-2 rounded-lg text-sm font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 transition">
-          👥 فريق العمل
-        </button>
+        <button onclick="navigateTo('dashboard')" class="px-3 py-2 rounded-lg text-sm font-bold text-slate-700 hover:bg-slate-100 transition">📋 الحالات</button>
+        <button id="nav-centers-btn" onclick="navigateTo('centers')" class="hidden px-3 py-2 rounded-lg text-sm font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition">🏢 المراكز</button>
+        <button id="nav-users-btn" onclick="navigateTo('users')" class="hidden px-3 py-2 rounded-lg text-sm font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 transition">👥 فريق العمل</button>
         <div class="h-6 w-px bg-slate-200 hidden sm:block"></div>
         <div class="text-left hidden md:block">
           <div id="nav-user-name" class="text-xs font-bold text-slate-800"></div>
           <div id="nav-user-role" class="text-[10px] font-semibold text-blue-600"></div>
         </div>
-        <button onclick="handleLogout()" title="تسجيل خروج" class="px-3 py-2 rounded-lg text-sm font-bold text-rose-600 hover:bg-rose-50 transition">
-          خروج
-        </button>
+        <button onclick="handleLogout()" class="px-3 py-2 rounded-lg text-sm font-bold text-rose-600 hover:bg-rose-50 transition">خروج</button>
       </div>
     </div>
   </header>
@@ -175,7 +115,7 @@
           <h2 class="text-2xl font-extrabold text-slate-800">لوحة متابعة الحالات</h2>
           <span id="dashboard-center-badge" class="hidden bg-indigo-100 text-indigo-800 text-xs font-extrabold px-3 py-1 rounded-full"></span>
         </div>
-        <p id="dashboard-subtitle" class="text-sm text-slate-500 mt-0.5">إدارة ملفات الأطفال، استكمال التقييمات، واستخراج تقارير PDF</p>
+        <p class="text-sm text-slate-500 mt-0.5">إدارة ملفات الأطفال، استكمال التقييمات، واستخراج تقارير PDF</p>
       </div>
       <button onclick="openNewCaseModal()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-3 rounded-xl shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2 transition">
         <span class="text-lg">➕</span>
@@ -183,35 +123,16 @@
       </button>
     </div>
 
-    <!-- Stats Row -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-      <div class="glass-card rounded-2xl p-4">
-        <div class="text-xs font-bold text-slate-500">إجمالي الحالات</div>
-        <div id="stat-total-cases" class="text-2xl font-extrabold text-slate-800 mt-1">0</div>
-      </div>
-      <div class="glass-card rounded-2xl p-4">
-        <div class="text-xs font-bold text-slate-500">تقييمات مكتملة</div>
-        <div id="stat-completed-cases" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
-      </div>
-      <div class="glass-card rounded-2xl p-4">
-        <div class="text-xs font-bold text-slate-500">قيد التقييم</div>
-        <div id="stat-inprogress-cases" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
-      </div>
-      <div class="glass-card rounded-2xl p-4">
-        <div class="text-xs font-bold text-slate-500">الحالات المثبتة</div>
-        <div id="stat-pinned-cases" class="text-2xl font-extrabold text-blue-600 mt-1">0</div>
-      </div>
+      <div class="glass-card rounded-2xl p-4"><div class="text-xs font-bold text-slate-500">إجمالي الحالات</div><div id="stat-total-cases" class="text-2xl font-extrabold text-slate-800 mt-1">0</div></div>
+      <div class="glass-card rounded-2xl p-4"><div class="text-xs font-bold text-slate-500">تقييمات مكتملة</div><div id="stat-completed-cases" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div></div>
+      <div class="glass-card rounded-2xl p-4"><div class="text-xs font-bold text-slate-500">قيد التقييم</div><div id="stat-inprogress-cases" class="text-2xl font-extrabold text-amber-600 mt-1">0</div></div>
+      <div class="glass-card rounded-2xl p-4"><div class="text-xs font-bold text-slate-500">الحالات المثبتة</div><div id="stat-pinned-cases" class="text-2xl font-extrabold text-blue-600 mt-1">0</div></div>
     </div>
 
-    <!-- Search & Filter Bar -->
     <div class="glass-card rounded-2xl p-4 mb-6 flex flex-col sm:flex-row gap-3">
-      <div class="flex-1 relative">
-        <input type="text" id="search-cases" oninput="renderCasesList()" placeholder="🔍 ابحث باسم الطفل أو اسم الأخصائي..."
-          class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none text-sm" />
-      </div>
-      <select id="filter-center-select" onchange="renderCasesList()" class="hidden px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-indigo-700 outline-none">
-        <option value="all">جميع المراكز 🏢</option>
-      </select>
+      <div class="flex-1"><input type="text" id="search-cases" oninput="renderCasesList()" placeholder="🔍 ابحث باسم الطفل أو اسم الأخصائي..." class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none text-sm" /></div>
+      <select id="filter-center-select" onchange="renderCasesList()" class="hidden px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-indigo-700 outline-none"><option value="all">جميع المراكز 🏢</option></select>
       <select id="filter-cases" onchange="renderCasesList()" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-700 outline-none">
         <option value="all">جميع الحالات</option>
         <option value="pinned">المثبتة فقط 📌</option>
@@ -225,20 +146,16 @@
       </select>
     </div>
 
-    <!-- Cases Grid -->
     <div id="cases-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-
     <div id="cases-empty" class="hidden glass-card rounded-2xl p-12 text-center">
       <div class="text-5xl mb-3">📂</div>
       <h3 class="text-lg font-extrabold text-slate-800">لا توجد حالات مطابقة للبحث</h3>
       <p class="text-sm text-slate-500 mt-1 mb-4">ابدأ بإضافة حالة جديدة لتقييمها وفق مقياس بورتيج النمائي</p>
-      <button onclick="openNewCaseModal()" class="bg-blue-600 text-white font-bold px-5 py-2.5 rounded-xl text-sm">
-        ➕ إضافة أول حالة
-      </button>
+      <button onclick="openNewCaseModal()" class="bg-blue-600 text-white font-bold px-5 py-2.5 rounded-xl text-sm">➕ إضافة أول حالة</button>
     </div>
   </main>
 
-  <!-- ==================== 3. TEST / ASSESSMENT VIEW ==================== -->
+  <!-- ==================== 3. TEST VIEW ==================== -->
   <main id="view-test" class="hidden flex-1 max-w-4xl w-full mx-auto px-4 py-6">
     <div class="glass-card rounded-2xl p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
       <div>
@@ -248,11 +165,331 @@
         </div>
         <p id="test-case-age" class="text-xs text-slate-500 mt-1"></p>
       </div>
-      <div class="flex items-center gap-2">
-        <button onclick="saveAndExitTest()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition">
-          💾 حفظ وعودة للتقرير
-        </button>
+      <button onclick="saveAndExitTest()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition">💾 حفظ وعودة للتقرير</button>
+    </div>
+
+    <div id="test-domain-tabs" class="flex gap-2 overflow-x-auto pb-2 mb-4"></div>
+
+    <div class="glass-card rounded-2xl p-4 mb-5">
+      <div class="flex justify-between items-center text-xs font-bold mb-2">
+        <span id="test-domain-title" class="text-blue-700 text-sm"></span>
+        <span id="test-progress-text" class="text-slate-600"></span>
+      </div>
+      <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+        <div id="test-progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+      <div class="flex justify-between items-center mt-2 text-[11px] text-slate-500">
+        <span>إخفاقات متتالية حالية: <strong id="test-consecutive-no" class="text-rose-600">0</strong> / 7 (قاعدة التوقف)</span>
+        <span>العمر المكتسب بالمجال: <strong id="test-domain-days" class="text-emerald-700">0 يوم</strong></span>
       </div>
     </div>
 
-    <div id="test-domain-tabs" class="flex
+    <div class="glass-card rounded-3xl p-6 sm:p-10 text-center relative">
+      <div class="inline-block bg-purple-100 text-purple-800 text-xs font-extrabold px-4 py-1.5 rounded-full mb-4" id="test-age-category">الفئة العمرية</div>
+      <div id="test-prev-answer-badge" class="hidden mb-3"><span class="px-3 py-1 rounded-full text-xs font-extrabold"></span></div>
+      <div class="min-h-[120px] flex items-center justify-center my-4">
+        <h3 id="test-question-text" class="text-xl sm:text-2xl font-extrabold text-slate-800 leading-relaxed"></h3>
+      </div>
+      <div class="grid grid-cols-2 gap-4 max-w-lg mx-auto mt-8">
+        <button onclick="answerQuestion(true)" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold py-4 px-6 rounded-2xl text-lg shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2"><span>✅</span><span>نعم (يؤدي المهارة)</span></button>
+        <button onclick="answerQuestion(false)" class="bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-extrabold py-4 px-6 rounded-2xl text-lg shadow-lg shadow-rose-600/25 transition flex items-center justify-center gap-2"><span>❌</span><span>لا (لا يؤديها)</span></button>
+      </div>
+      <div class="flex items-center justify-between border-t border-slate-100 mt-8 pt-4">
+        <button onclick="prevQuestion()" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition">➡️ السؤال السابق</button>
+        <span id="test-question-counter" class="text-xs font-bold text-slate-400"></span>
+        <button onclick="nextQuestion()" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition">السؤال التالي ⬅️</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== 4. REPORT VIEW ==================== -->
+  <main id="view-report" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 py-6">
+    <div class="glass-card rounded-2xl p-4 mb-6 flex flex-wrap items-center justify-between gap-3 no-print">
+      <button onclick="navigateTo('dashboard')" class="px-4 py-2.5 rounded-xl text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">➡️ العودة للحالات</button>
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openEditDomainsModal()" class="px-4 py-2.5 rounded-xl text-sm font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 transition">✏️ استكمال / تعديل مجال</button>
+        <button onclick="window.print()" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-600/25 transition flex items-center gap-2"><span>🖨️</span><span>طباعة / حفظ كـ PDF</span></button>
+      </div>
+    </div>
+
+    <div class="glass-card rounded-3xl p-6 sm:p-10 print-container bg-white">
+      <div class="border-b-2 border-blue-600 pb-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div id="rep-center-title" class="text-sm font-extrabold text-indigo-700 mb-0.5"></div>
+          <h1 class="text-2xl font-extrabold text-blue-700">تقرير تقييم بورتيج النمائي</h1>
+          <p class="text-xs text-slate-500 mt-1">Portage Guide to Early Education - Developmental Assessment Report</p>
+        </div>
+        <div class="text-left sm:text-right text-xs text-slate-600 space-y-1">
+          <div><strong>رقم التقرير:</strong> <span id="rep-number" dir="ltr"></span></div>
+          <div><strong>تاريخ التقييم:</strong> <span id="rep-test-date"></span></div>
+          <div><strong>الأخصائي:</strong> <span id="rep-specialist-name"></span></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200 mb-6">
+        <div><div class="text-xs text-slate-500">اسم الحالة</div><div id="rep-name" class="font-extrabold text-slate-900 text-base mt-0.5"></div></div>
+        <div><div class="text-xs text-slate-500">تاريخ الميلاد</div><div id="rep-dob" class="font-bold text-slate-800 text-sm mt-0.5"></div></div>
+        <div><div class="text-xs text-slate-500">العمر الزمني وقت التقييم</div><div id="rep-chrono-age" class="font-bold text-slate-800 text-sm mt-0.5"></div></div>
+        <div><div class="text-xs text-slate-500">العمر التطوري العام / النسبة</div><div class="font-extrabold text-blue-700 text-sm mt-0.5"><span id="rep-overall-age"></span> (<span id="rep-overall-dq"></span>%)</div></div>
+      </div>
+
+      <div class="mb-6">
+        <h3 class="font-extrabold text-slate-800 text-base mb-3">ملخص النتائج حسب المجالات النمائية</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-center border-collapse text-sm">
+            <thead>
+              <tr class="bg-blue-600 text-white">
+                <th class="p-3 border border-blue-700">المجال النمائي</th>
+                <th class="p-3 border border-blue-700">العمر التطوري (سنوات/شهور/أيام)</th>
+                <th class="p-3 border border-blue-700">العمر التطوري (بالشهور)</th>
+                <th class="p-3 border border-blue-700">نسبة النمو (DQ)</th>
+              </tr>
+            </thead>
+            <tbody id="rep-summary-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="mb-8 p-4 border border-slate-200 rounded-2xl bg-white domain-section">
+        <h3 class="font-extrabold text-slate-800 text-sm mb-3 text-center">الرسم البياني لنسب النمو عبر المجالات (%)</h3>
+        <div class="relative h-64 w-full max-w-2xl mx-auto"><canvas id="reportChart"></canvas></div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4 border-t border-slate-200 pt-6 no-print">
+        <h3 class="font-extrabold text-slate-800 text-lg">تفاصيل البنود والمهارات (الخطة الفردية)</h3>
+        <div class="flex gap-2 text-xs">
+          <button onclick="setReportItemFilter('all')" id="rep-filter-all" class="px-3 py-1.5 rounded-lg font-bold bg-blue-600 text-white">الكل</button>
+          <button onclick="setReportItemFilter('failed')" id="rep-filter-failed" class="px-3 py-1.5 rounded-lg font-bold bg-rose-100 text-rose-800">يحتاج تنمية ❌</button>
+          <button onclick="setReportItemFilter('skipped')" id="rep-filter-skipped" class="px-3 py-1.5 rounded-lg font-bold bg-amber-100 text-amber-800">تم التخطي ⚠️</button>
+          <button onclick="setReportItemFilter('correct')" id="rep-filter-correct" class="px-3 py-1.5 rounded-lg font-bold bg-emerald-100 text-emerald-800">مكتسب ✅</button>
+        </div>
+      </div>
+      <div id="rep-details-container" class="space-y-6"></div>
+    </div>
+  </main>
+
+  <!-- ==================== 5. CENTERS VIEW ==================== -->
+  <main id="view-centers" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <div>
+        <h2 class="text-2xl font-extrabold text-slate-800">إدارة المراكز والفروع</h2>
+        <p class="text-sm text-slate-500 mt-0.5">إنشاء مراكز مستقلة وتعيين مدير خاص لكل مركز</p>
+      </div>
+      <button onclick="openCreateCenterModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-3 rounded-xl shadow-lg shadow-indigo-600/20 flex items-center gap-2 transition">
+        <span>🏢</span><span>إضافة مركز جديد + مديره</span>
+      </button>
+    </div>
+    <div id="centers-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+  </main>
+
+  <!-- ==================== 6. USERS VIEW ==================== -->
+  <main id="view-users" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <div>
+        <h2 class="text-2xl font-extrabold text-slate-800">إدارة فريق العمل والأخصائيين</h2>
+        <p class="text-sm text-slate-500 mt-0.5">إضافة حسابات الأخصائيين والتحكم في تفعيل الحسابات</p>
+      </div>
+      <button onclick="openCreateUserModal()" class="bg-purple-600 hover:bg-purple-700 text-white font-bold px-5 py-3 rounded-xl shadow-lg shadow-purple-600/20 flex items-center gap-2 transition">
+        <span>➕</span><span>إضافة حساب جديد</span>
+      </button>
+    </div>
+    <div class="glass-card rounded-2xl overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-right text-sm">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-700">
+            <tr>
+              <th class="p-4 font-extrabold">الاسم</th>
+              <th class="p-4 font-extrabold">البريد الإلكتروني</th>
+              <th class="p-4 font-extrabold">المركز التابع له</th>
+              <th class="p-4 font-extrabold">الصلاحية</th>
+              <th class="p-4 font-extrabold">الحالة</th>
+              <th class="p-4 font-extrabold">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="admin-users-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+  <div id="modal-new-case" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
+        <h3 class="text-lg font-extrabold text-slate-800">إضافة حالة تقييم جديدة</h3>
+        <button onclick="closeModal('modal-new-case')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
+      </div>
+      <form onsubmit="handleCreateCase(event)" class="space-y-4">
+        <div id="new-case-center-wrapper" class="hidden">
+          <label class="block text-xs font-bold text-indigo-700 mb-1">المركز التابع له الحالة</label>
+          <select id="new-case-center-id" class="w-full px-3 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/40 font-bold text-sm outline-none"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">اسم الطفل / الحالة</label>
+          <input type="text" id="new-case-name" required placeholder="مثال: أحمد محمد علي" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">تاريخ الميلاد</label><input type="date" id="new-case-dob" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 outline-none" /></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">تاريخ التقييم</label><input type="date" id="new-case-testdate" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 outline-none" /></div>
+        </div>
+        <div>
+          <div class="flex justify-between items-center mb-2">
+            <label class="block text-xs font-bold text-slate-700">المجالات المطلوب تقييمها</label>
+            <button type="button" onclick="toggleAllDomainsCheckbox()" class="text-xs text-blue-600 font-bold hover:underline">تحديد / إلغاء الكل</button>
+          </div>
+          <div id="new-case-domains-list" class="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200"></div>
+        </div>
+        <div class="flex gap-3 pt-2">
+          <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow transition">بدء التقييم الآن 🚀</button>
+          <button type="button" onclick="closeModal('modal-new-case')" class="px-5 py-3 rounded-xl font-bold text-slate-600 bg-slate-100">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-create-center" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
+        <h3 class="text-lg font-extrabold text-slate-800">إضافة مركز جديد وتعيين مديره</h3>
+        <button onclick="closeModal('modal-create-center')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
+      </div>
+      <form onsubmit="handleCreateCenterAndAdmin(event)" class="space-y-3.5">
+        <div class="bg-indigo-50 p-3 rounded-xl border border-indigo-100 space-y-2.5">
+          <div class="text-xs font-extrabold text-indigo-800">1. بيانات المركز</div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">اسم المركز / الفرع</label><input type="text" id="center-name-input" required placeholder="مثال: مركز الأمل للتأهيل" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none text-sm" /></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">العنوان أو الهاتف (اختياري)</label><input type="text" id="center-address-input" placeholder="الجيزة - شارع الهرم" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none text-sm" /></div>
+        </div>
+        <div class="bg-purple-50 p-3 rounded-xl border border-purple-100 space-y-2.5">
+          <div class="text-xs font-extrabold text-purple-800">2. حساب مدير المركز (Center Admin)</div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">اسم مدير المركز</label><input type="text" id="center-admin-name" required placeholder="د. خالد محمود" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none text-sm" /></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني للدخول</label><input type="email" id="center-admin-email" required placeholder="admin@center.com" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none text-sm text-left" /></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label><input type="text" id="center-admin-pass" required minlength="6" placeholder="123456" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none text-sm text-left" /></div>
+        </div>
+        <div class="flex gap-3 pt-2">
+          <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl shadow transition">إنشاء المركز والمدير ✅</button>
+          <button type="button" onclick="closeModal('modal-create-center')" class="px-5 py-3 rounded-xl font-bold text-slate-600 bg-slate-100">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-stop-rule" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl text-center">
+      <div class="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl">🛑</div>
+      <h3 class="text-xl font-extrabold text-slate-800 mb-2">قاعدة التوقف (Stop Rule)</h3>
+      <p id="stop-rule-msg" class="text-sm text-slate-600 leading-relaxed mb-6"></p>
+      <div class="flex flex-col gap-2.5">
+        <button id="btn-stop-rule-confirm" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow transition">الانتقال للمجال التالي</button>
+        <button onclick="closeModal('modal-stop-rule')" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-sm transition">مراجعة الإجابات السابقة</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-edit-domains" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
+        <h3 class="text-lg font-extrabold text-slate-800">اختر المجال لاستكماله أو تعديله</h3>
+        <button onclick="closeModal('modal-edit-domains')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
+      </div>
+      <div id="edit-domains-list" class="space-y-2.5 max-h-[60vh] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <div id="modal-create-user" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
+        <h3 class="text-lg font-extrabold text-slate-800">إضافة حساب أخصائي جديد</h3>
+        <button onclick="closeModal('modal-create-user')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
+      </div>
+      <form onsubmit="handleCreateUser(event)" class="space-y-4">
+        <div id="create-user-center-wrapper" class="hidden">
+          <label class="block text-xs font-bold text-indigo-700 mb-1">المركز التابع له</label>
+          <select id="admin-new-center-id" class="w-full px-3 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/40 font-bold text-sm outline-none"></select>
+        </div>
+        <div id="create-user-role-wrapper" class="hidden">
+          <label class="block text-xs font-bold text-slate-700 mb-1">الدور / الصلاحية</label>
+          <select id="admin-new-role" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-sm outline-none">
+            <option value="specialist">أخصائي تقييم (Specialist)</option>
+            <option value="center_admin">مدير مركز (Center Admin)</option>
+          </select>
+        </div>
+        <div><label class="block text-xs font-bold text-slate-700 mb-1">الاسم الكامل</label><input type="text" id="admin-new-name" required placeholder="أ. سارة أحمد" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 outline-none" /></div>
+        <div><label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني للدخول</label><input type="email" id="admin-new-email" required placeholder="sara@center.com" dir="ltr" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 outline-none text-left" /></div>
+        <div><label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label><input type="text" id="admin-new-password" required minlength="6" placeholder="123456" dir="ltr" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 outline-none text-left" /></div>
+        <div class="flex gap-3 pt-2">
+          <button type="submit" class="flex-1 bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 rounded-xl shadow transition">إنشاء الحساب</button>
+          <button type="button" onclick="closeModal('modal-create-user')" class="px-5 py-3 rounded-xl font-bold text-slate-600 bg-slate-100">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== APP LOGIC ==================== -->
+  <script>
+    const SUPABASE_URL = "https://waiaftrctremszeupeiq.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_FzVBCkl9s416VgFCzVUG4w_9dE5a7jc";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const DOMAINS_LIST = window.PORTAGE_DOMAINS || [];
+
+    let currentUser = null;
+    let currentProfile = null;
+    let allCenters = [];
+    let allCases = [];
+    let activeCase = null;
+    let testState = { domainIdx: 0, catIdx: 0, qIdx: 0, consecutiveNo: 0, domainDays: 0, unsavedChanges: 0, isEditSingleDomain: false };
+    let reportFilter = 'all';
+    let reportChartInstance = null;
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const today = new Date().toISOString().split('T')[0];
+      const testDateInput = document.getElementById('new-case-testdate');
+      if (testDateInput) testDateInput.value = today;
+
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session) {
+        await onUserAuthenticated(session.user);
+      } else {
+        showAuthView();
+      }
+      supabaseClient.auth.onAuthStateChange((event) => {
+        if (event === 'SIGNED_OUT') { currentUser = null; currentProfile = null; showAuthView(); }
+      });
+    });
+
+    function showAuthView() {
+      document.getElementById('main-navbar').classList.add('hidden');
+      ['view-dashboard', 'view-test', 'view-report', 'view-centers', 'view-users'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      document.getElementById('view-auth').classList.remove('hidden');
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      setLoading(true, 'جاري تسجيل الدخول...');
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      setLoading(false);
+      if (error) { showToast('خطأ في الدخول: ' + error.message, '❌'); return; }
+      await onUserAuthenticated(data.user);
+    }
+
+    async function onUserAuthenticated(user) {
+      currentUser = user;
+      setLoading(true, 'جاري تحميل ملف الصلاحيات...');
+      let { data: profile, error } = await supabaseClient.from('profiles').select('*, centers:center_id(id, name, is_active)').eq('id', user.id).single();
+      if (error) {
+        const fb = await supabaseClient.from('profiles').select('*').eq('id', user.id).single();
+        profile = fb.data; error = fb.error;
+      }
+      setLoading(false);
+      if (error || !profile) { showAuthView(); showToast('تعذر تحميل الصلاحيات. تأكد من تشغيل كود SQL في Supabase.', '⚠️'); return; }
+      if (!profile.is_active) { await supabaseClient.auth.signOut(); showToast('تم إيقاف هذا الحساب من قبل الإدارة.', '🚫'); return; }
+      if (profile.role !== 'super_admin' && profile.centers && !profile.centers.is_active) { await supabaseClient.auth.signOut(); showToast('تم إيقاف حساب المركز من الإدارة العامة.', '🚫'); return; }
+
+      currentProfile = profile;
+      document.getElementById('view-auth').classList.add('hidden');
+      document.getElementById('main-navbar').classList.remove('hidden');
+      document.getElementById('nav-user-name').textContent = profile.full_name;
+
+      const isSuperAdmin = profile.role === 'super_admin' || profile.role === 'admin';
+      const roleLabels = { 'super_admin': 'مدير النظام العام (Super Admin)', 'admin': 'مدير النظام العام (Super Admin)', 'center_admin': 'مدير المركز', '
