@@ -492,4 +492,621 @@
       document.getElementById('nav-user-name').textContent = profile.full_name;
 
       const isSuperAdmin = profile.role === 'super_admin' || profile.role === 'admin';
-      const roleLabels = { 'super_admin': 'مدير النظام العام (Super Admin)', 'admin': 'مدير النظام العام (Super Admin)', 'center_admin': 'مدير المركز', '
+      const roleLabels = { 'super_admin': 'مدير النظام العام (Super Admin)', 'admin': 'مدير النظام العام (Super Admin)', 'center_admin': 'مدير المركز', 'specialist': 'أخصائي تقييم' };
+      document.getElementById('nav-user-role').textContent = roleLabels[profile.role] || profile.role;
+
+      const centerName = profile.centers?.name || (isSuperAdmin ? 'الإدارة العامة (جميع المراكز)' : 'بدون مركز');
+      document.getElementById('nav-center-name').textContent = centerName;
+
+      if (isSuperAdmin) {
+        document.getElementById('nav-centers-btn').classList.remove('hidden');
+        document.getElementById('nav-users-btn').classList.remove('hidden');
+        document.getElementById('dashboard-center-badge').classList.add('hidden');
+        await fetchAllCenters();
+      } else if (profile.role === 'center_admin') {
+        document.getElementById('nav-centers-btn').classList.add('hidden');
+        document.getElementById('nav-users-btn').classList.remove('hidden');
+        const badge = document.getElementById('dashboard-center-badge');
+        badge.textContent = '🏢 ' + centerName; badge.classList.remove('hidden');
+      } else {
+        document.getElementById('nav-centers-btn').classList.add('hidden');
+        document.getElementById('nav-users-btn').classList.add('hidden');
+        const badge = document.getElementById('dashboard-center-badge');
+        badge.textContent = '🏢 ' + centerName; badge.classList.remove('hidden');
+      }
+      await navigateTo('dashboard');
+    }
+
+    async function handleLogout() { await supabaseClient.auth.signOut(); }
+
+    async function fetchAllCenters() {
+      const { data } = await supabaseClient.from('centers').select('*').order('created_at', { ascending: true });
+      allCenters = data || [];
+      const filterSelect = document.getElementById('filter-center-select');
+      if (currentProfile?.role === 'super_admin' || currentProfile?.role === 'admin') {
+        filterSelect.classList.remove('hidden');
+        filterSelect.innerHTML = `<option value="all">جميع المراكز 🏢 (${allCenters.length})</option>` + allCenters.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+      } else { filterSelect.classList.add('hidden'); }
+    }
+
+    async function navigateTo(viewName) {
+      ['view-dashboard', 'view-test', 'view-report', 'view-centers', 'view-users'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      document.getElementById('view-' + viewName).classList.remove('hidden');
+      if (viewName === 'dashboard') await loadCases();
+      else if (viewName === 'centers') await loadCentersView();
+      else if (viewName === 'users') await loadUsersView();
+    }
+
+    function getChronologicalAgeInDays(dobStr, testDateStr) {
+      const days = (new Date(testDateStr).getTime() - new Date(dobStr).getTime()) / (1000 * 60 * 60 * 24);
+      return days > 0 ? days : 1.0;
+    }
+
+    function convertDaysToYMD(totalDays) {
+      if (!totalDays || totalDays < 1) return "أقل من يوم";
+      const years = Math.floor(totalDays / 360), rem = totalDays % 360, months = Math.floor(rem / 30), days = Math.round(rem % 30);
+      const parts = [];
+      if (years > 0) parts.push(years + " سنة");
+      if (months > 0) parts.push(months + " أشهر");
+      if (days > 0) parts.push(days + " أيام");
+      return parts.length > 0 ? parts.join(" و ") : "0 سنة 0 أشهر 0 أيام";
+    }
+
+    function formatChronologicalAge(dobStr, testDateStr) {
+      const totalDays = getChronologicalAgeInDays(dobStr, testDateStr);
+      const years = Math.floor(totalDays / 365.25), rem = totalDays % 365.25, months = Math.floor(rem / 30.44), days = Math.floor(rem % 30.44);
+      return `${years} سنة و ${months} شهر و ${days} يوم (${Math.round(totalDays / 30.44)} شهر)`;
+    }
+
+    function makeQuestionKey(qId, domainName, ageCategory) { return `${qId}_${domainName}_${ageCategory.trim().toLowerCase()}`; }
+
+    async function loadCases() {
+      setLoading(true, 'جاري تحميل الحالات...');
+      let { data, error } = await supabaseClient.from('cases').select('*, profiles:user_id(full_name), centers:center_id(name)').order('is_pinned', { ascending: false }).order('created_at', { ascending: false });
+      if (error) {
+        const fb = await supabaseClient.from('cases').select('*, profiles:user_id(full_name)').order('is_pinned', { ascending: false }).order('created_at', { ascending: false });
+        data = fb.data; error = fb.error;
+      }
+      setLoading(false);
+      if (error) { showToast('خطأ في تحميل الحالات: ' + error.message, '❌'); return; }
+      allCases = data || [];
+      updateDashboardStats();
+      renderCasesList();
+    }
+
+    function updateDashboardStats() {
+      document.getElementById('stat-total-cases').textContent = allCases.length;
+      const completed = allCases.filter(c => c.overall && c.overall.developmentalQuotient > 0).length;
+      document.getElementById('stat-completed-cases').textContent = completed;
+      document.getElementById('stat-inprogress-cases').textContent = allCases.length - completed;
+      document.getElementById('stat-pinned-cases').textContent = allCases.filter(c => c.is_pinned).length;
+    }
+
+    function renderCasesList() {
+      const search = document.getElementById('search-cases').value.trim().toLowerCase();
+      const filter = document.getElementById('filter-cases').value;
+      const centerFilter = document.getElementById('filter-center-select').value;
+      const sort = document.getElementById('sort-cases').value;
+      const isSuperAdmin = currentProfile?.role === 'super_admin' || currentProfile?.role === 'admin';
+
+      let filtered = allCases.filter(c => {
+        const sp = c.profiles?.full_name || '', cn = c.centers?.name || '';
+        if (!c.name.toLowerCase().includes(search) && !sp.toLowerCase().includes(search) && !cn.toLowerCase().includes(search)) return false;
+        if (isSuperAdmin && centerFilter !== 'all' && c.center_id !== centerFilter) return false;
+        const isCompleted = c.overall && Object.keys(c.results || {}).length > 0;
+        if (filter === 'pinned') return c.is_pinned;
+        if (filter === 'completed') return isCompleted;
+        if (filter === 'inprogress') return !isCompleted;
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (a.is_pinned !== b.is_pinned) return b.is_pinned ? 1 : -1;
+        if (sort === 'name') return a.name.localeCompare(b.name, 'ar');
+        if (sort === 'oldest') return new Date(a.created_at) - new Date(b.created_at);
+        return new Date(b.created_at) - new Date(a.created_at);
+      });
+
+      const grid = document.getElementById('cases-grid'), empty = document.getElementById('cases-empty');
+      if (filtered.length === 0) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+      const showSpecialistTag = currentProfile?.role !== 'specialist';
+
+      grid.innerHTML = filtered.map(c => {
+        const hasResults = c.overall && Object.keys(c.results || {}).length > 0;
+        const dq = hasResults ? c.overall.developmentalQuotient : null;
+        const devAge = hasResults ? c.overall.developmentalAgeString : 'لم يكتمل بعد';
+        const specialistName = c.profiles?.full_name || '', centerName = c.centers?.name || 'الإدارة العامة';
+        let badgeHtml = `<span class="bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-1 rounded-lg">قيد التقييم</span>`;
+        if (dq !== null) {
+          const color = dq >= 80 ? 'bg-emerald-100 text-emerald-800' : (dq >= 50 ? 'bg-blue-100 text-blue-800' : 'bg-rose-100 text-rose-800');
+          badgeHtml = `<span class="${color} text-xs font-extrabold px-2.5 py-1 rounded-lg">النسبة: ${dq}%</span>`;
+        }
+        return `
+          <div class="glass-card rounded-2xl p-5 flex flex-col justify-between hover:border-blue-400 transition relative ${c.is_pinned ? 'ring-2 ring-blue-500/40' : ''}">
+            <div>
+              <div class="flex justify-between items-start gap-2 mb-3">
+                <div>
+                  ${isSuperAdmin ? `<span class="inline-block bg-indigo-50 text-indigo-700 text-[11px] font-extrabold px-2 py-0.5 rounded-md mb-1">🏢 ${escapeHtml(centerName)}</span>` : ''}
+                  <h3 class="font-extrabold text-slate-800 text-lg">${escapeHtml(c.name)}</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">تاريخ التقييم: ${c.test_date}</p>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button onclick="togglePinCase('${c.id}', ${!c.is_pinned})" class="p-1.5 rounded-lg hover:bg-slate-100 text-sm ${c.is_pinned ? 'text-blue-600' : 'text-slate-400'}">📌</button>
+                  <button onclick="deleteCase('${c.id}', '${escapeHtml(c.name)}')" class="p-1.5 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 text-sm">🗑️</button>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 mb-3">${badgeHtml}<span class="text-xs text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">${(c.selected_domains || []).length} مجالات</span></div>
+              <div class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-100 space-y-1">
+                <div><strong>العمر التطوري:</strong> ${devAge}</div>
+                ${showSpecialistTag && specialistName ? `<div><strong>الأخصائي:</strong> ${escapeHtml(specialistName)}</div>` : ''}
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-slate-100">
+              <button onclick="startAssessmentForCase('${c.id}')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-3 rounded-xl text-xs transition">${hasResults ? '✏️ استكمال التقييم' : '▶️ بدء التقييم'}</button>
+              <button onclick="openReportForCase('${c.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2 px-3 rounded-xl text-xs transition">📄 عرض التقرير</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function openNewCaseModal() {
+      const domains = window.PORTAGE_DOMAINS || [];
+      if (domains.length === 0) { showToast('يرجى رفع ملف data.js الخاص بأسئلة بورتيج أولاً', '⚠️'); return; }
+      const centerWrap = document.getElementById('new-case-center-wrapper'), centerSel = document.getElementById('new-case-center-id');
+      const isSuperAdmin = currentProfile?.role === 'super_admin' || currentProfile?.role === 'admin';
+      if (isSuperAdmin && allCenters.length > 0) {
+        centerWrap.classList.remove('hidden');
+        centerSel.innerHTML = `<option value="">-- الإدارة العامة (بدون مركز) --</option>` + allCenters.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+      } else { centerWrap.classList.add('hidden'); }
+      document.getElementById('new-case-domains-list').innerHTML = domains.map((d, idx) => `
+        <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-white cursor-pointer">
+          <input type="checkbox" name="domain-select" value="${escapeHtml(d.domain_name)}" ${idx > 0 ? 'checked' : ''} class="w-4 h-4 text-blue-600 rounded" />
+          <span class="text-sm font-bold text-slate-700">${escapeHtml(d.domain_name)}</span>
+        </label>`).join('');
+      document.getElementById('new-case-name').value = '';
+      document.getElementById('new-case-dob').value = '';
+      openModal('modal-new-case');
+    }
+
+    function toggleAllDomainsCheckbox() {
+      const boxes = document.querySelectorAll('input[name="domain-select"]');
+      const allChecked = Array.from(boxes).every(b => b.checked);
+      boxes.forEach(b => b.checked = !allChecked);
+    }
+
+    async function handleCreateCase(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-case-name').value.trim();
+      const dob = document.getElementById('new-case-dob').value;
+      const testDate = document.getElementById('new-case-testdate').value;
+      const selectedDomains = Array.from(document.querySelectorAll('input[name="domain-select"]:checked')).map(b => b.value);
+      if (selectedDomains.length === 0) { showToast('يرجى اختيار مجال واحد على الأقل', '⚠️'); return; }
+      let assignedCenterId = currentProfile.center_id || null;
+      if (currentProfile.role === 'super_admin' || currentProfile.role === 'admin') {
+        assignedCenterId = document.getElementById('new-case-center-id').value || null;
+      }
+      setLoading(true, 'جاري إنشاء ملف الحالة...');
+      const { data, error } = await supabaseClient.from('cases').insert({
+        user_id: currentUser.id, center_id: assignedCenterId, name, date_of_birth: dob, test_date: testDate,
+        selected_domains: selectedDomains, results: {}, answered_correct_ids: {}, failed_items: [], skipped_items: []
+      }).select('*, profiles:user_id(full_name)').single();
+      setLoading(false);
+      if (error) { showToast('خطأ في حفظ الحالة: ' + error.message, '❌'); return; }
+      closeModal('modal-new-case'); allCases.unshift(data); startAssessmentForCase(data.id);
+    }
+
+    async function togglePinCase(caseId, pinState) {
+      const { error } = await supabaseClient.from('cases').update({ is_pinned: pinState }).eq('id', caseId);
+      if (!error) { const c = allCases.find(x => x.id === caseId); if (c) c.is_pinned = pinState; updateDashboardStats(); renderCasesList(); }
+    }
+
+    async function deleteCase(caseId, caseName) {
+      if (!confirm(`هل أنت متأكد من حذف ملف الحالة "${caseName}" نهائياً؟`)) return;
+      setLoading(true, 'جاري الحذف...');
+      const { error } = await supabaseClient.from('cases').delete().eq('id', caseId);
+      setLoading(false);
+      if (!error) { allCases = allCases.filter(x => x.id !== caseId); updateDashboardStats(); renderCasesList(); showToast('تم حذف الحالة بنجاح', '🗑️'); }
+    }
+
+    function getSelectedDomainObjects(caseObj) {
+      const domains = window.PORTAGE_DOMAINS || [];
+      const sel = caseObj.selected_domains || [];
+      return sel.length === 0 ? domains : domains.filter(d => sel.includes(d.domain_name));
+    }
+
+    function startAssessmentForCase(caseId, specificDomainIndex = null) {
+      activeCase = JSON.parse(JSON.stringify(allCases.find(c => c.id === caseId)));
+      if (!activeCase) return;
+      activeCase.results = activeCase.results || {}; activeCase.answered_correct_ids = activeCase.answered_correct_ids || {};
+      activeCase.failed_items = activeCase.failed_items || []; activeCase.skipped_items = activeCase.skipped_items || [];
+      document.getElementById('test-case-name').textContent = activeCase.name;
+      document.getElementById('test-case-age').textContent = 'العمر الزمني: ' + formatChronologicalAge(activeCase.date_of_birth, activeCase.test_date);
+      testState = { domainIdx: specificDomainIndex !== null ? specificDomainIndex : 0, catIdx: 0, qIdx: 0, consecutiveNo: 0, domainDays: 0, unsavedChanges: 0, isEditSingleDomain: specificDomainIndex !== null };
+      navigateTo('test');
+      loadDomainInTest(testState.domainIdx, true);
+    }
+
+    function renderTestDomainTabs() {
+      const domains = getSelectedDomainObjects(activeCase);
+      document.getElementById('test-domain-tabs').innerHTML = domains.map((d, idx) => {
+        const isCurrent = idx === testState.domainIdx, hasRes = activeCase.results && activeCase.results[d.domain_name];
+        return `<button onclick="switchTestDomain(${idx})" class="px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap border transition ${isCurrent ? 'bg-blue-600 text-white border-blue-600 shadow' : (hasRes ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-white text-slate-600 border-slate-200')}">${d.domain_name.split('(')[0].trim()} ${hasRes ? '✓' : ''}</button>`;
+      }).join('');
+    }
+
+    function switchTestDomain(idx) { recalculateCurrentDomainStats(); saveCurrentDomainScoreToCase(); saveCaseToSupabase(true); testState.domainIdx = idx; loadDomainInTest(idx, true); }
+
+    function loadDomainInTest(domainIdx, seekFirstUnanswered = true) {
+      const domains = getSelectedDomainObjects(activeCase);
+      if (domainIdx >= domains.length) { finishAssessment(); return; }
+      testState.domainIdx = domainIdx; testState.catIdx = 0; testState.qIdx = 0;
+      renderTestDomainTabs(); recalculateCurrentDomainStats();
+      if (seekFirstUnanswered) {
+        const domain = domains[domainIdx]; let found = false;
+        for (let c = 0; c < domain.age_categories.length; c++) {
+          const qs = domain.age_categories[c].questions;
+          for (let q = 0; q < qs.length; q++) {
+            if (!isQuestionAnswered(domain.domain_name, domain.age_categories[c].category_name, qs[q].id)) { testState.catIdx = c; testState.qIdx = q; found = true; break; }
+          }
+          if (found) break;
+        }
+        if (!found && domain.age_categories.length > 0) { const lastCat = domain.age_categories.length - 1; testState.catIdx = lastCat; testState.qIdx = Math.max(0, domain.age_categories[lastCat].questions.length - 1); }
+      }
+      renderCurrentQuestion();
+    }
+
+    function isQuestionAnswered(domainName, catName, qId) {
+      const key = makeQuestionKey(qId, domainName, catName);
+      if ((activeCase.answered_correct_ids[domainName] || []).includes(key)) return 'yes';
+      if (activeCase.failed_items.some(item => item.id === String(qId) && item.domain === domainName)) return 'no';
+      return null;
+    }
+
+    function recalculateCurrentDomainStats() {
+      const domain = getSelectedDomainObjects(activeCase)[testState.domainIdx];
+      if (!domain) return;
+      let accDays = 0, streakNo = 0;
+      for (const cat of domain.age_categories) {
+        const daysPerQ = cat.questions.length > 0 ? 360.0 / cat.questions.length : 0;
+        for (const q of cat.questions) {
+          const st = isQuestionAnswered(domain.domain_name, cat.category_name, q.id);
+          if (st === 'yes') { accDays += daysPerQ; streakNo = 0; } else if (st === 'no') { streakNo++; }
+        }
+      }
+      testState.domainDays = accDays; testState.consecutiveNo = streakNo;
+      document.getElementById('test-consecutive-no').textContent = streakNo;
+      document.getElementById('test-domain-days').textContent = convertDaysToYMD(accDays);
+    }
+
+    function renderCurrentQuestion() {
+      const domain = getSelectedDomainObjects(activeCase)[testState.domainIdx];
+      if (!domain) return;
+      const cat = domain.age_categories[testState.catIdx], question = cat.questions[testState.qIdx];
+      let totalInDomain = 0, currentFlatIdx = 0;
+      domain.age_categories.forEach((c, cIdx) => {
+        if (cIdx < testState.catIdx) currentFlatIdx += c.questions.length;
+        if (cIdx === testState.catIdx) currentFlatIdx += testState.qIdx + 1;
+        totalInDomain += c.questions.length;
+      });
+      document.getElementById('test-domain-title').textContent = domain.domain_name;
+      document.getElementById('test-progress-text').textContent = `بند ${currentFlatIdx} من ${totalInDomain}`;
+      document.getElementById('test-progress-bar').style.width = `${Math.round((currentFlatIdx / totalInDomain) * 100)}%`;
+      document.getElementById('test-age-category').textContent = cat.category_name;
+      document.getElementById('test-question-text').textContent = `${question.id} - ${question.text}`;
+      document.getElementById('test-question-counter').textContent = `${currentFlatIdx} / ${totalInDomain}`;
+      const prevStatus = isQuestionAnswered(domain.domain_name, cat.category_name, question.id);
+      const badgeWrap = document.getElementById('test-prev-answer-badge'), badgeSpan = badgeWrap.querySelector('span');
+      if (prevStatus === 'yes') { badgeWrap.classList.remove('hidden'); badgeSpan.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800'; badgeSpan.textContent = 'إجابتك المسجلة: نعم ✅'; }
+      else if (prevStatus === 'no') { badgeWrap.classList.remove('hidden'); badgeSpan.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-800'; badgeSpan.textContent = 'إجابتك المسجلة: لا ❌'; }
+      else { badgeWrap.classList.add('hidden'); }
+    }
+
+    async function answerQuestion(isYes) {
+      const domains = getSelectedDomainObjects(activeCase), domain = domains[testState.domainIdx], cat = domain.age_categories[testState.catIdx], question = cat.questions[testState.qIdx];
+      const domainName = domain.domain_name, qKey = makeQuestionKey(question.id, domainName, cat.category_name);
+      activeCase.skipped_items = activeCase.skipped_items.filter(item => !(item.id === String(question.id) && item.domain === domainName));
+      if (isYes) {
+        activeCase.failed_items = activeCase.failed_items.filter(item => !(item.id === String(question.id) && item.domain === domainName));
+        if (!activeCase.answered_correct_ids[domainName]) activeCase.answered_correct_ids[domainName] = [];
+        if (!activeCase.answered_correct_ids[domainName].includes(qKey)) activeCase.answered_correct_ids[domainName].push(qKey);
+      } else {
+        if (activeCase.answered_correct_ids[domainName]) activeCase.answered_correct_ids[domainName] = activeCase.answered_correct_ids[domainName].filter(k => k !== qKey);
+        if (!activeCase.failed_items.some(item => item.id === String(question.id) && item.domain === domainName)) {
+          activeCase.failed_items.push({ id: String(question.id), domain: domainName, ageCategory: cat.category_name, text: question.text });
+        }
+      }
+      recalculateCurrentDomainStats(); saveCurrentDomainScoreToCase();
+      testState.unsavedChanges++;
+      if (testState.unsavedChanges >= 10) { saveCaseToSupabase(true); testState.unsavedChanges = 0; }
+      if (!isYes && testState.consecutiveNo >= 7) {
+        const isLastDomain = testState.domainIdx >= domains.length - 1;
+        document.getElementById('stop-rule-msg').textContent = isLastDomain ? 'تم تسجيل 7 إجابات (لا) متتالية. يجب إيقاف هذا المجال وإنهاء الاختبار وعرض التقرير.' : 'تم تسجيل 7 إجابات (لا) متتالية. يجب إيقاف هذا المجال والانتقال للمجال التالي.';
+        const btn = document.getElementById('btn-stop-rule-confirm');
+        btn.textContent = isLastDomain ? 'إنهاء وعرض التقرير 📄' : 'الانتقال للمجال التالي ⬅️';
+        btn.onclick = async () => {
+          closeModal('modal-stop-rule'); collectSkippedForCurrentDomain(); saveCurrentDomainScoreToCase(); await saveCaseToSupabase(true);
+          if (isLastDomain || testState.isEditSingleDomain) await finishAssessment(); else loadDomainInTest(testState.domainIdx + 1, true);
+        };
+        openModal('modal-stop-rule'); return;
+      }
+      await nextQuestion();
+    }
+
+    function collectSkippedForCurrentDomain() {
+      const domain = getSelectedDomainObjects(activeCase)[testState.domainIdx], domainName = domain.domain_name;
+      for (let c = testState.catIdx; c < domain.age_categories.length; c++) {
+        const cat = domain.age_categories[c], startQ = (c === testState.catIdx) ? testState.qIdx + 1 : 0;
+        for (let q = startQ; q < cat.questions.length; q++) {
+          const question = cat.questions[q];
+          if (!isQuestionAnswered(domainName, cat.category_name, question.id) && !activeCase.skipped_items.some(item => item.id === String(question.id) && item.domain === domainName)) {
+            activeCase.skipped_items.push({ id: String(question.id), domain: domainName, ageCategory: cat.category_name, text: question.text });
+          }
+        }
+      }
+    }
+
+    async function nextQuestion() {
+      const domains = getSelectedDomainObjects(activeCase), domain = domains[testState.domainIdx], cat = domain.age_categories[testState.catIdx];
+      if (testState.qIdx + 1 < cat.questions.length) { testState.qIdx++; renderCurrentQuestion(); }
+      else if (testState.catIdx + 1 < domain.age_categories.length) { testState.catIdx++; testState.qIdx = 0; renderCurrentQuestion(); }
+      else {
+        saveCurrentDomainScoreToCase(); await saveCaseToSupabase(true);
+        if (testState.isEditSingleDomain) { showToast('تم حفظ تعديلات المجال بنجاح', '✅'); await finishAssessment(); return; }
+        if (testState.domainIdx + 1 < domains.length) { showToast('اكتمل المجال! جاري الانتقال للمجال التالي...', '🎉'); loadDomainInTest(testState.domainIdx + 1, true); }
+        else await finishAssessment();
+      }
+    }
+
+    function prevQuestion() {
+      const domain = getSelectedDomainObjects(activeCase)[testState.domainIdx];
+      if (testState.qIdx > 0) { testState.qIdx--; renderCurrentQuestion(); }
+      else if (testState.catIdx > 0) { testState.catIdx--; testState.qIdx = domain.age_categories[testState.catIdx].questions.length - 1; renderCurrentQuestion(); }
+      else showToast('هذا هو أول سؤال في هذا المجال', 'ℹ️');
+    }
+
+    function saveCurrentDomainScoreToCase() {
+      const domain = getSelectedDomainObjects(activeCase)[testState.domainIdx];
+      if (!domain) return;
+      const adjustedChrono = Math.min(getChronologicalAgeInDays(activeCase.date_of_birth, activeCase.test_date), 2160);
+      activeCase.results[domain.domain_name] = { totalDays: testState.domainDays, developmentalAgeString: convertDaysToYMD(testState.domainDays), developmentalQuotient: adjustedChrono > 0 ? Math.round((testState.domainDays / adjustedChrono) * 100) : 0 };
+    }
+
+    function recalculateOverallResults() {
+      for (const d of getSelectedDomainObjects(activeCase)) {
+        if (!activeCase.results[d.domain_name]) activeCase.results[d.domain_name] = { totalDays: 0, developmentalAgeString: '0 سنة 0 أشهر 0 أيام', developmentalQuotient: 0 };
+      }
+      const entries = Object.values(activeCase.results);
+      const avgDays = entries.length > 0 ? entries.reduce((sum, r) => sum + (r.totalDays || 0), 0) / entries.length : 0;
+      const adjustedChrono = Math.min(getChronologicalAgeInDays(activeCase.date_of_birth, activeCase.test_date), 2160);
+      activeCase.overall = { developmentalAgeInDays: avgDays, developmentalAgeString: convertDaysToYMD(avgDays), developmentalQuotient: adjustedChrono > 0 ? Math.round((avgDays / adjustedChrono) * 100) : 0 };
+    }
+
+    async function saveCaseToSupabase(silent = false) {
+      if (!activeCase) return;
+      if (!silent) setLoading(true, 'جاري حفظ البيانات...');
+      const { error } = await supabaseClient.from('cases').update({
+        results: activeCase.results, overall: activeCase.overall, answered_correct_ids: activeCase.answered_correct_ids,
+        failed_items: activeCase.failed_items, skipped_items: activeCase.skipped_items, updated_at: new Date().toISOString()
+      }).eq('id', activeCase.id);
+      if (!silent) setLoading(false);
+      if (error) showToast('خطأ في الحفظ: ' + error.message, '❌');
+      else {
+        const idx = allCases.findIndex(c => c.id === activeCase.id);
+        if (idx !== -1) allCases[idx] = { ...JSON.parse(JSON.stringify(activeCase)), profiles: allCases[idx].profiles, centers: allCases[idx].centers };
+        if (!silent) showToast('تم حفظ التقييم بنجاح', '✅');
+      }
+    }
+
+    async function saveAndExitTest() { recalculateCurrentDomainStats(); saveCurrentDomainScoreToCase(); recalculateOverallResults(); await saveCaseToSupabase(false); openReportForCase(activeCase.id); }
+    async function finishAssessment() { recalculateCurrentDomainStats(); saveCurrentDomainScoreToCase(); recalculateOverallResults(); await saveCaseToSupabase(false); openReportForCase(activeCase.id); }
+
+    function openReportForCase(caseId) {
+      activeCase = JSON.parse(JSON.stringify(allCases.find(c => c.id === caseId)));
+      if (!activeCase) return;
+      recalculateOverallResults(); reportFilter = 'all';
+      const d = new Date();
+      document.getElementById('rep-center-title').textContent = activeCase.centers?.name || currentProfile?.centers?.name || '';
+      document.getElementById('rep-specialist-name').textContent = activeCase.profiles?.full_name || currentProfile?.full_name || '';
+      document.getElementById('rep-number').textContent = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${Math.floor(1000 + Math.random() * 9000)}`;
+      document.getElementById('rep-test-date').textContent = activeCase.test_date;
+      document.getElementById('rep-name').textContent = activeCase.name;
+      document.getElementById('rep-dob').textContent = activeCase.date_of_birth;
+      document.getElementById('rep-chrono-age').textContent = formatChronologicalAge(activeCase.date_of_birth, activeCase.test_date);
+      document.getElementById('rep-overall-age').textContent = activeCase.overall?.developmentalAgeString || '0 يوم';
+      document.getElementById('rep-overall-dq').textContent = activeCase.overall?.developmentalQuotient ?? 0;
+
+      const domains = getSelectedDomainObjects(activeCase), chartLabels = [], chartValues = [];
+      document.getElementById('rep-summary-tbody').innerHTML = domains.map(dom => {
+        const res = activeCase.results[dom.domain_name] || { totalDays: 0, developmentalAgeString: '0 يوم', developmentalQuotient: 0 };
+        chartLabels.push(dom.domain_name.split('(')[0].trim()); chartValues.push(res.developmentalQuotient);
+        return `<tr class="hover:bg-slate-50"><td class="p-2.5 border border-slate-200 font-bold text-right">${escapeHtml(dom.domain_name)}</td><td class="p-2.5 border border-slate-200">${res.developmentalAgeString}</td><td class="p-2.5 border border-slate-200 font-bold">${(res.totalDays / 30.44).toFixed(1)} شهر</td><td class="p-2.5 border border-slate-200 font-extrabold text-blue-700">${res.developmentalQuotient}%</td></tr>`;
+      }).join('');
+      renderReportChart(chartLabels, chartValues); renderReportDetails(); navigateTo('report');
+    }
+
+    function renderReportChart(labels, values) {
+      const ctx = document.getElementById('reportChart').getContext('2d');
+      if (reportChartInstance) reportChartInstance.destroy();
+      reportChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: { labels, datasets: [{ label: 'النسبة التطورية (%)', data: values, backgroundColor: ['#2563eb', '#9333ea', '#0d9488', '#e11d48', '#f59e0b', '#0284c7'], borderRadius: 8, barThickness: 42 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 100 }, x: { ticks: { font: { family: 'Cairo', weight: 'bold' } } } } }
+      });
+    }
+
+    function setReportItemFilter(filter) {
+      reportFilter = filter;
+      ['all', 'failed', 'skipped', 'correct'].forEach(f => {
+        const btn = document.getElementById('rep-filter-' + f);
+        if (f === filter) btn.classList.add('ring-2', 'ring-offset-1', 'ring-slate-800'); else btn.classList.remove('ring-2', 'ring-offset-1', 'ring-slate-800');
+      });
+      renderReportDetails();
+    }
+
+    function renderReportDetails() {
+      document.getElementById('rep-details-container').innerHTML = getSelectedDomainObjects(activeCase).map(dom => {
+        const dName = dom.domain_name, items = [];
+        for (const cat of dom.age_categories) {
+          for (const q of cat.questions) {
+            const st = isQuestionAnswered(dName, cat.category_name, q.id);
+            const isSkipped = activeCase.skipped_items.some(s => s.id === String(q.id) && s.domain === dName);
+            let type = st === 'yes' ? 'correct' : (st === 'no' ? 'failed' : (isSkipped ? 'skipped' : null));
+            if (type && (reportFilter === 'all' || reportFilter === type)) items.push({ id: q.id, text: q.text, ageCategory: cat.category_name, type });
+          }
+        }
+        if (items.length === 0) return '';
+        const rowsHtml = items.map(item => {
+          let rowClass = item.type === 'failed' ? 'row-failed bg-rose-50' : (item.type === 'skipped' ? 'row-skipped bg-amber-50' : 'row-correct bg-emerald-50/60');
+          let statusLabel = item.type === 'failed' ? '<span class="text-rose-700 font-extrabold">يحتاج تنمية ❌</span>' : (item.type === 'skipped' ? '<span class="text-amber-700 font-extrabold">تم التخطي ⚠️</span>' : '<span class="text-emerald-700 font-extrabold">مكتسب ✅</span>');
+          return `<tr class="${rowClass}"><td class="p-2 border border-slate-200 font-bold text-blue-700 text-center w-16">${item.id}</td><td class="p-2 border border-slate-200 text-right">${escapeHtml(item.text)}</td><td class="p-2 border border-slate-200 text-center text-xs text-slate-600 w-36">${escapeHtml(item.ageCategory)}</td><td class="p-2 border border-slate-200 text-center text-xs w-28">${statusLabel}</td></tr>`;
+        }).join('');
+        return `<div class="domain-section border border-slate-200 rounded-2xl overflow-hidden"><div class="bg-slate-100 px-4 py-2.5 border-b border-slate-200 font-extrabold text-blue-800 text-sm">${escapeHtml(dName)}</div><table class="w-full border-collapse text-xs sm:text-sm"><thead><tr class="bg-blue-600 text-white"><th class="p-2 border border-blue-700">رقم</th><th class="p-2 border border-blue-700 text-right">البند / المهارة</th><th class="p-2 border border-blue-700">الفئة العمرية</th><th class="p-2 border border-blue-700">الحالة</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
+      }).join('');
+    }
+
+    function openEditDomainsModal() {
+      document.getElementById('edit-domains-list').innerHTML = getSelectedDomainObjects(activeCase).map((d, idx) => {
+        const res = activeCase.results[d.domain_name];
+        return `<button onclick="closeModal('modal-edit-domains'); startAssessmentForCase('${activeCase.id}', ${idx})" class="w-full flex items-center justify-between p-3.5 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50 transition text-right"><div><div class="font-bold text-slate-800 text-sm">${escapeHtml(d.domain_name)}</div><div class="text-xs text-slate-500 mt-0.5">${res ? res.developmentalAgeString : 'لم يبدأ بعد'}</div></div><span class="bg-blue-100 text-blue-800 font-extrabold text-xs px-3 py-1 rounded-full">${res ? res.developmentalQuotient : 0}%</span></button>`;
+      }).join('');
+      openModal('modal-edit-domains');
+    }
+
+    // ==================== CENTERS & USERS MANAGEMENT ====================
+    async function loadCentersView() {
+      setLoading(true, 'جاري تحميل المراكز...');
+      await fetchAllCenters();
+      const { data: profiles } = await supabaseClient.from('profiles').select('id, full_name, email, role, center_id');
+      setLoading(false);
+      const grid = document.getElementById('centers-grid');
+      if (allCenters.length === 0) {
+        grid.innerHTML = `<div class="col-span-full glass-card rounded-2xl p-12 text-center"><div class="text-5xl mb-3">🏢</div><h3 class="text-lg font-extrabold text-slate-800">لا توجد مراكز مسجلة بعد</h3><p class="text-sm text-slate-500 mt-1">اضغط على "إضافة مركز جديد + مديره" لإنشاء أول مركز مستقل</p></div>`;
+        return;
+      }
+      grid.innerHTML = allCenters.map(c => {
+        const staff = (profiles || []).filter(p => p.center_id === c.id);
+        const admins = staff.filter(p => p.role === 'center_admin'), specialists = staff.filter(p => p.role === 'specialist');
+        return `
+          <div class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-start gap-2 mb-2">
+                <h3 class="font-extrabold text-slate-800 text-lg">🏢 ${escapeHtml(c.name)}</h3>
+                <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${c.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${c.is_active ? 'نشط' : 'موقوف'}</span>
+              </div>
+              ${c.address ? `<p class="text-xs text-slate-500 mb-3">📍 ${escapeHtml(c.address)}</p>` : ''}
+              <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs space-y-1.5 mb-4">
+                <div><strong>مدير المركز:</strong> ${admins.length > 0 ? admins.map(a => escapeHtml(a.full_name)).join('، ') : '<span class="text-rose-500">غير معيّن</span>'}</div>
+                <div><strong>عدد الأخصائيين:</strong> ${specialists.length} أخصائي</div>
+              </div>
+            </div>
+            <div class="flex gap-2 pt-3 border-t border-slate-100">
+              <button onclick="toggleCenterActive('${c.id}', ${!c.is_active})" class="flex-1 py-2 rounded-xl text-xs font-bold ${c.is_active ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}">${c.is_active ? 'إيقاف المركز مؤقتاً' : 'تفعيل المركز'}</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function openCreateCenterModal() {
+      ['center-name-input', 'center-address-input', 'center-admin-name', 'center-admin-email', 'center-admin-pass'].forEach(id => document.getElementById(id).value = '');
+      openModal('modal-create-center');
+    }
+
+    async function handleCreateCenterAndAdmin(e) {
+      e.preventDefault();
+      const centerName = document.getElementById('center-name-input').value.trim(), centerAddress = document.getElementById('center-address-input').value.trim();
+      const adminName = document.getElementById('center-admin-name').value.trim(), adminEmail = document.getElementById('center-admin-email').value.trim(), adminPass = document.getElementById('center-admin-pass').value;
+      setLoading(true, 'جاري إنشاء المركز وحساب المدير...');
+      const { data: newCenter, error: centerErr } = await supabaseClient.from('centers').insert({ name: centerName, address: centerAddress }).select().single();
+      if (centerErr) { setLoading(false); showToast('خطأ في إنشاء المركز: ' + centerErr.message, '❌'); return; }
+      const tempClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { error: authErr } = await tempClient.auth.signUp({ email: adminEmail, password: adminPass, options: { data: { full_name: adminName, role: 'center_admin', center_id: newCenter.id } } });
+      setLoading(false);
+      if (authErr) { showToast('تم إنشاء المركز ولكن تعذر إنشاء حساب المدير: ' + authErr.message, '⚠️'); return; }
+      closeModal('modal-create-center'); showToast(`تم إنشاء "${centerName}" وحساب مديره بنجاح!`, '✅'); await loadCentersView();
+    }
+
+    async function toggleCenterActive(centerId, newState) {
+      const { error } = await supabaseClient.from('centers').update({ is_active: newState }).eq('id', centerId);
+      if (!error) { showToast('تم تحديث حالة المركز', '✅'); await loadCentersView(); }
+    }
+
+    async function loadUsersView() {
+      setLoading(true, 'جاري تحميل فريق العمل...');
+      let { data, error } = await supabaseClient.from('profiles').select('*, centers:center_id(name)').order('created_at', { ascending: true });
+      if (error) { const fb = await supabaseClient.from('profiles').select('*').order('created_at', { ascending: true }); data = fb.data; error = fb.error; }
+      setLoading(false);
+      if (error) { showToast('خطأ في تحميل المستخدمين: ' + error.message, '❌'); return; }
+      const roleBadge = {
+        'super_admin': '<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-white">مدير عام</span>',
+        'admin': '<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-white">مدير عام</span>',
+        'center_admin': '<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-indigo-100 text-indigo-800">مدير مركز</span>',
+        'specialist': '<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-blue-100 text-blue-800">أخصائي</span>'
+      };
+      document.getElementById('admin-users-tbody').innerHTML = (data || []).map(u => {
+        const isSelf = u.id === currentUser.id, centerLabel = u.centers?.name || ((u.role === 'super_admin' || u.role === 'admin') ? 'الإدارة العامة' : '—');
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="p-4 font-bold text-slate-800">${escapeHtml(u.full_name)} ${isSelf ? '<span class="text-xs text-blue-600">(أنت)</span>' : ''}</td>
+            <td class="p-4 text-slate-600" dir="ltr">${escapeHtml(u.email)}</td>
+            <td class="p-4 text-xs font-bold text-indigo-700">${escapeHtml(centerLabel)}</td>
+            <td class="p-4">${roleBadge[u.role] || u.role}</td>
+            <td class="p-4"><span class="px-2.5 py-1 rounded-lg text-xs font-bold ${u.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${u.is_active ? 'نشط' : 'موقوف'}</span></td>
+            <td class="p-4">${!isSelf && u.role !== 'super_admin' && u.role !== 'admin' ? `<button onclick="toggleUserActive('${u.id}', ${!u.is_active})" class="px-3 py-1.5 rounded-lg text-xs font-bold ${u.is_active ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}">${u.is_active ? 'إيقاف الحساب' : 'تفعيل الحساب'}</button>` : '<span class="text-xs text-slate-400">—</span>'}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    function openCreateUserModal() {
+      ['admin-new-name', 'admin-new-email', 'admin-new-password'].forEach(id => document.getElementById(id).value = '');
+      const isSuperAdmin = currentProfile?.role === 'super_admin' || currentProfile?.role === 'admin';
+      if (isSuperAdmin) {
+        document.getElementById('create-user-center-wrapper').classList.remove('hidden');
+        document.getElementById('create-user-role-wrapper').classList.remove('hidden');
+        document.getElementById('admin-new-center-id').innerHTML = allCenters.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+      } else {
+        document.getElementById('create-user-center-wrapper').classList.add('hidden');
+        document.getElementById('create-user-role-wrapper').classList.add('hidden');
+      }
+      openModal('modal-create-user');
+    }
+
+    async function handleCreateUser(e) {
+      e.preventDefault();
+      const fullName = document.getElementById('admin-new-name').value.trim(), email = document.getElementById('admin-new-email').value.trim(), password = document.getElementById('admin-new-password').value;
+      let targetCenterId = currentProfile.center_id, targetRole = 'specialist';
+      if (currentProfile.role === 'super_admin' || currentProfile.role === 'admin') {
+        targetCenterId = document.getElementById('admin-new-center-id').value || null;
+        targetRole = document.getElementById('admin-new-role').value;
+      }
+      setLoading(true, 'جاري إنشاء الحساب...');
+      const tempClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { error } = await tempClient.auth.signUp({ email, password, options: { data: { full_name: fullName, role: targetRole, center_id: targetCenterId } } });
+      setLoading(false);
+      if (error) { showToast('تعذر إنشاء الحساب: ' + error.message, '❌'); return; }
+      closeModal('modal-create-user'); showToast('تم إنشاء الحساب بنجاح!', '✅'); await loadUsersView();
+    }
+
+    async function toggleUserActive(userId, newState) {
+      const { error } = await supabaseClient.from('profiles').update({ is_active: newState }).eq('id', userId);
+      if (!error) { showToast('تم تحديث حالة المستخدم', '✅'); await loadUsersView(); }
+    }
+
+    function openModal(id) { const el = document.getElementById(id); el.classList.remove('hidden'); el.classList.add('flex'); }
+    function closeModal(id) { const el = document.getElementById(id); el.classList.add('hidden'); el.classList.remove('flex'); }
+    function setLoading(show, text = 'جاري التحميل...') {
+      const el = document.getElementById('loading-overlay'); document.getElementById('loading-text').textContent = text;
+      if (show) { el.classList.remove('hidden'); el.classList.add('flex'); } else { el.classList.add('hidden'); el.classList.remove('flex'); }
+    }
+    let toastTimer = null;
+    function showToast(msg, icon = 'ℹ️') {
+      const toast = document.getElementById('toast'); document.getElementById('toast-msg').textContent = msg; document.getElementById('toast-icon').textContent = icon;
+      toast.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.add('hidden'), 3500);
+    }
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
