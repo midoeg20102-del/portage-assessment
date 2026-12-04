@@ -237,14 +237,7 @@
         <h3 class="font-extrabold text-slate-800 text-base mb-3">ملخص النتائج حسب المجالات النمائية</h3>
         <div class="overflow-x-auto">
           <table class="w-full text-center border-collapse text-sm">
-            <thead>
-              <tr class="bg-blue-600 text-white">
-                <th class="p-3 border border-blue-700">المجال النمائي</th>
-                <th class="p-3 border border-blue-700">العمر التطوري (سنوات/شهور/أيام)</th>
-                <th class="p-3 border border-blue-700">العمر التطوري (بالشهور)</th>
-                <th class="p-3 border border-blue-700">نسبة النمو (DQ)</th>
-              </tr>
-            </thead>
+           <thead id="rep-summary-thead"></thead>
             <tbody id="rep-summary-tbody"></tbody>
           </table>
         </div>
@@ -940,11 +933,48 @@ document.getElementById('new-case-name').value = '';
       document.getElementById('rep-overall-dq').textContent = activeCase.overall?.developmentalQuotient ?? 0;
 
       const domains = getSelectedDomainObjects(activeCase), chartLabels = [], chartValues = [];
-      document.getElementById('rep-summary-tbody').innerHTML = domains.map(dom => {
-        const res = activeCase.results[dom.domain_name] || { totalDays: 0, developmentalAgeString: '0 يوم', developmentalQuotient: 0 };
-        chartLabels.push(dom.domain_name.split('(')[0].trim()); chartValues.push(res.developmentalQuotient);
-        return `<tr class="hover:bg-slate-50"><td class="p-2.5 border border-slate-200 font-bold text-right">${escapeHtml(dom.domain_name)}</td><td class="p-2.5 border border-slate-200">${res.developmentalAgeString}</td><td class="p-2.5 border border-slate-200 font-bold">${(res.totalDays / 30.44).toFixed(1)} شهر</td><td class="p-2.5 border border-slate-200 font-extrabold text-blue-700">${res.developmentalQuotient}%</td></tr>`;
-      }).join('');
+   const chronoAgeStr = formatChronologicalAge(activeCase.date_of_birth, activeCase.test_date);
+   const overallAgeStr = activeCase.overall?.developmentalAgeString || '0 يوم';
+   const overallDqStr = (activeCase.overall?.developmentalQuotient ?? 0) + '%';
+
+   const domainHeaders = domains.map(dom => {
+     const shortName = dom.domain_name.split('(')[0].trim();
+     chartLabels.push(shortName);
+     chartValues.push((activeCase.results[dom.domain_name] || {}).developmentalQuotient || 0);
+     return `<th class="p-2 border border-blue-700 text-center">${escapeHtml(shortName)}</th>`;
+   }).join('');
+
+   document.getElementById('rep-summary-thead').innerHTML = `
+     <tr class="bg-blue-600 text-white text-xs">
+       <th class="p-2 border border-blue-700 text-right">البيان</th>
+       <th class="p-2 border border-blue-700 text-center bg-slate-700">العمر الزمني</th>
+       ${domainHeaders}
+       <th class="p-2 border border-blue-700 text-center bg-indigo-700">العمر التطوري العام</th>
+       <th class="p-2 border border-blue-700 text-center bg-emerald-700">النسبة العامة</th>
+     </tr>`;
+
+   const ageCells = domains.map(dom => {
+     const res = activeCase.results[dom.domain_name] || { developmentalAgeString: '0 يوم' };
+     return `<td class="p-2 border border-slate-200 text-center text-xs font-bold">${res.developmentalAgeString}</td>`;
+   }).join('');
+
+   const dqCells = domains.map(dom => {
+     const res = activeCase.results[dom.domain_name] || { developmentalQuotient: 0 };
+     return `<td class="p-2 border border-slate-200 text-center text-xs font-extrabold text-blue-700">${res.developmentalQuotient}%</td>`;
+   }).join('');
+
+   document.getElementById('rep-summary-tbody').innerHTML = `
+     <tr class="bg-white">
+       <td class="p-2 border border-slate-200 font-bold text-right text-xs bg-slate-50">العمر التطوري</td>
+       <td rowspan="2" class="p-2 border border-slate-200 text-center font-extrabold text-slate-800 text-xs bg-slate-50 align-middle">${chronoAgeStr}</td>
+       ${ageCells}
+       <td rowspan="2" class="p-2 border border-slate-200 text-center font-extrabold text-indigo-700 text-xs bg-indigo-50/50 align-middle">${overallAgeStr}</td>
+       <td rowspan="2" class="p-2 border border-slate-200 text-center font-extrabold text-emerald-700 text-sm bg-emerald-50/50 align-middle">${overallDqStr}</td>
+     </tr>
+     <tr class="bg-slate-50/50">
+       <td class="p-2 border border-slate-200 font-bold text-right text-xs bg-slate-50">النسبة المئوية</td>
+       ${dqCells}
+     </tr>`;
       renderReportChart(chartLabels, chartValues); renderReportDetails(); navigateTo('report');
     }
 
@@ -980,7 +1010,7 @@ document.getElementById('new-case-name').value = '';
         }
         if (items.length === 0) return '';
         const rowsHtml = items.map(item => {
-          let rowClass = item.type === 'failed' ? 'row-failed bg-rose-50' : (item.type === 'skipped' ? 'row-skipped bg-amber-50' : 'row-correct bg-emerald-50/60');
+          let rowClass = item.type === 'failed' ? 'row-failed bg-rose-50' : (item.type === 'skipped' ? 'row-skipped bg-amber-50' : 'row-correct bg-emerald-50/60 print:hidden');
           let statusLabel = item.type === 'failed' ? '<span class="text-rose-700 font-extrabold">يحتاج تنمية ❌</span>' : (item.type === 'skipped' ? '<span class="text-amber-700 font-extrabold">تم التخطي ⚠️</span>' : '<span class="text-emerald-700 font-extrabold">مكتسب ✅</span>');
           return `<tr class="${rowClass}"><td class="p-2 border border-slate-200 font-bold text-blue-700 text-center w-16">${item.id}</td><td class="p-2 border border-slate-200 text-right">${escapeHtml(item.text)}</td><td class="p-2 border border-slate-200 text-center text-xs text-slate-600 w-36">${escapeHtml(item.ageCategory)}</td><td class="p-2 border border-slate-200 text-center text-xs w-28">${statusLabel}</td></tr>`;
         }).join('');
