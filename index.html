@@ -293,7 +293,7 @@
             <tr>
               <th class="p-4 font-extrabold">الاسم</th>
               <th class="p-4 font-extrabold">البريد الإلكتروني</th>
-              <th class="p-4 font-extrabold">المركز التابع له</th>
+              <th class="p-4 font-extrabold">االدار التابع له</th>
               <th class="p-4 font-extrabold">الصلاحية</th>
               <th class="p-4 font-extrabold">الحالة</th>
               <th class="p-4 font-extrabold">إجراءات</th>
@@ -314,7 +314,7 @@
       </div>
       <form onsubmit="handleCreateCase(event)" class="space-y-4">
         <div id="new-case-center-wrapper" class="hidden">
-          <label class="block text-xs font-bold text-indigo-700 mb-1">المركز التابع له الحالة</label>
+          <label class="block text-xs font-bold text-indigo-700 mb-1">الدار التابع له الحالة</label>
           <select id="new-case-center-id" class="w-full px-3 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/40 font-bold text-sm outline-none"></select>
         </div>
         <div>
@@ -352,18 +352,18 @@
       </div>
       <form onsubmit="handleCreateCenterAndAdmin(event)" class="space-y-3.5">
         <div class="bg-indigo-50 p-3 rounded-xl border border-indigo-100 space-y-2.5">
-          <div class="text-xs font-extrabold text-indigo-800">1. بيانات المركز</div>
-          <div><label class="block text-xs font-bold text-slate-700 mb-1">اسم المركز / الفرع</label><input type="text" id="center-name-input" required placeholder="مثال: مركز الأمل للتأهيل" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none text-sm" /></div>
+          <div class="text-xs font-extrabold text-indigo-800">1. بيانات الدار</div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">اسم الدار / الفرع</label><input type="text" id="center-name-input" required placeholder="مثال: مركز الأمل للتأهيل" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none text-sm" /></div>
           <div><label class="block text-xs font-bold text-slate-700 mb-1">العنوان أو الهاتف (اختياري)</label><input type="text" id="center-address-input" placeholder="الجيزة - شارع الهرم" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none text-sm" /></div>
         </div>
         <div class="bg-purple-50 p-3 rounded-xl border border-purple-100 space-y-2.5">
-          <div class="text-xs font-extrabold text-purple-800">2. حساب مسئول المركز (Center Admin)</div>
-          <div><label class="block text-xs font-bold text-slate-700 mb-1">اسم مسئول المركز</label><input type="text" id="center-admin-name" required placeholder="د. خالد محمود" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none text-sm" /></div>
+          <div class="text-xs font-extrabold text-purple-800">2. حساب مسئول الدار (Center Admin)</div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">اسم مسئول الدار</label><input type="text" id="center-admin-name" required placeholder="د. خالد محمود" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none text-sm" /></div>
           <div><label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني للدخول</label><input type="email" id="center-admin-email" required placeholder="admin@center.com" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none text-sm text-left" /></div>
           <div><label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label><input type="text" id="center-admin-pass" required minlength="6" placeholder="123456" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none text-sm text-left" /></div>
         </div>
         <div class="flex gap-3 pt-2">
-          <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl shadow transition">إنشاء المركز والمدير ✅</button>
+          <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl shadow transition">إنشاء الدار والمسئول ✅</button>
           <button type="button" onclick="closeModal('modal-create-center')" class="px-5 py-3 rounded-xl font-bold text-slate-600 bg-slate-100">إلغاء</button>
         </div>
       </form>
@@ -400,7 +400,7 @@
       </div>
       <form onsubmit="handleCreateUser(event)" class="space-y-4">
         <div id="create-user-center-wrapper" class="hidden">
-          <label class="block text-xs font-bold text-indigo-700 mb-1">المركز التابع له</label>
+          <label class="block text-xs font-bold text-indigo-700 mb-1">الدار التابع له</label>
           <select id="admin-new-center-id" class="w-full px-3 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/40 font-bold text-sm outline-none"></select>
         </div>
         <div id="create-user-role-wrapper" class="hidden">
@@ -481,7 +481,7 @@
       setLoading(false);
       if (error || !profile) { showAuthView(); showToast('تعذر تحميل الصلاحيات. تأكد من تشغيل كود SQL في Supabase.', '⚠️'); return; }
       if (!profile.is_active) { await supabaseClient.auth.signOut(); showToast('تم إيقاف هذا الحساب من قبل الإدارة.', '🚫'); return; }
-      if (profile.role !== 'super_admin' && profile.centers && !profile.centers.is_active) { await supabaseClient.auth.signOut(); showToast('تم إيقاف حساب المركز من الإدارة العامة.', '🚫'); return; }
+      if (profile.role !== 'super_admin' && profile.centers && !profile.centers.is_active) { await supabaseClient.auth.signOut(); showToast('تم إيقاف حساب الدار من الإدارة العامة.', '🚫'); return; }
 
       currentProfile = profile;
       document.getElementById('view-auth').classList.add('hidden');
@@ -489,7 +489,7 @@
       document.getElementById('nav-user-name').textContent = profile.full_name;
 
       const isSuperAdmin = profile.role === 'super_admin' || profile.role === 'admin';
-      const roleLabels = { 'super_admin': 'مدير النظام العام (Super Admin)', 'admin': 'مدير النظام العام (Super Admin)', 'center_admin': 'مسئول المركز', 'specialist': 'أخصائي تقييم' };
+      const roleLabels = { 'super_admin': 'مدير النظام العام (Super Admin)', 'admin': 'مدير النظام العام (Super Admin)', 'center_admin': 'مسئول الدار', 'specialist': 'أخصائي تقييم' };
       document.getElementById('nav-user-role').textContent = roleLabels[profile.role] || profile.role;
 
       const centerName = profile.centers?.name || (isSuperAdmin ? 'الإدارة العامة (جميع المراكز)' : 'بدون مركز');
@@ -1049,12 +1049,12 @@ document.getElementById('new-case-name').value = '';
               </div>
               ${c.address ? `<p class="text-xs text-slate-500 mb-3">📍 ${escapeHtml(c.address)}</p>` : ''}
               <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs space-y-1.5 mb-4">
-                <div><strong>مسئول المركز:</strong> ${admins.length > 0 ? admins.map(a => escapeHtml(a.full_name)).join('، ') : '<span class="text-rose-500">غير معيّن</span>'}</div>
+                <div><strong>مسئول الدار:</strong> ${admins.length > 0 ? admins.map(a => escapeHtml(a.full_name)).join('، ') : '<span class="text-rose-500">غير معيّن</span>'}</div>
                 <div><strong>عدد الأخصائيين:</strong> ${specialists.length} أخصائي</div>
               </div>
             </div>
             <div class="flex gap-2 pt-3 border-t border-slate-100">
-              <button onclick="toggleCenterActive('${c.id}', ${!c.is_active})" class="flex-1 py-2 rounded-xl text-xs font-bold ${c.is_active ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}">${c.is_active ? 'إيقاف المركز مؤقتاً' : 'تفعيل المركز'}</button>
+              <button onclick="toggleCenterActive('${c.id}', ${!c.is_active})" class="flex-1 py-2 rounded-xl text-xs font-bold ${c.is_active ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}">${c.is_active ? 'إيقاف الدار مؤقتاً' : 'تفعيل الدار'}</button>
             </div>
           </div>`;
       }).join('');
@@ -1069,19 +1069,19 @@ document.getElementById('new-case-name').value = '';
       e.preventDefault();
       const centerName = document.getElementById('center-name-input').value.trim(), centerAddress = document.getElementById('center-address-input').value.trim();
       const adminName = document.getElementById('center-admin-name').value.trim(), adminEmail = document.getElementById('center-admin-email').value.trim(), adminPass = document.getElementById('center-admin-pass').value;
-      setLoading(true, 'جاري إنشاء المركز وحساب المدير...');
+      setLoading(true, 'جاري إنشاء الدار وحساب المدير...');
       const { data: newCenter, error: centerErr } = await supabaseClient.from('centers').insert({ name: centerName, address: centerAddress }).select().single();
-      if (centerErr) { setLoading(false); showToast('خطأ في إنشاء المركز: ' + centerErr.message, '❌'); return; }
+      if (centerErr) { setLoading(false); showToast('خطأ في إنشاء الدار: ' + centerErr.message, '❌'); return; }
       const tempClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
       const { error: authErr } = await tempClient.auth.signUp({ email: adminEmail, password: adminPass, options: { data: { full_name: adminName, role: 'center_admin', center_id: newCenter.id } } });
       setLoading(false);
-      if (authErr) { showToast('تم إنشاء المركز ولكن تعذر إنشاء حساب المدير: ' + authErr.message, '⚠️'); return; }
+      if (authErr) { showToast('تم إنشاء الدار ولكن تعذر إنشاء حساب المسئول: ' + authErr.message, '⚠️'); return; }
       closeModal('modal-create-center'); showToast(`تم إنشاء "${centerName}" وحساب مديره بنجاح!`, '✅'); await loadCentersView();
     }
 
     async function toggleCenterActive(centerId, newState) {
       const { error } = await supabaseClient.from('centers').update({ is_active: newState }).eq('id', centerId);
-      if (!error) { showToast('تم تحديث حالة المركز', '✅'); await loadCentersView(); }
+      if (!error) { showToast('تم تحديث حالة الدار', '✅'); await loadCentersView(); }
     }
 
     async function loadUsersView() {
