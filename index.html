@@ -489,7 +489,7 @@
       document.getElementById('nav-user-name').textContent = profile.full_name;
 
       const isSuperAdmin = profile.role === 'super_admin' || profile.role === 'admin';
-      const roleLabels = { 'super_admin': 'مدير النظام العام (Super Admin)', 'admin': 'مدير النظام العام (Super Admin)', 'center_admin': 'مدير المركز', 'specialist': 'أخصائي تقييم' };
+      const roleLabels = { 'super_admin': 'مدير النظام العام (Super Admin)', 'admin': 'مدير النظام العام (Super Admin)', 'center_admin': 'مسئول المركز', 'specialist': 'أخصائي تقييم' };
       document.getElementById('nav-user-role').textContent = roleLabels[profile.role] || profile.role;
 
       const centerName = profile.centers?.name || (isSuperAdmin ? 'الإدارة العامة (جميع المراكز)' : 'بدون مركز');
@@ -1049,7 +1049,7 @@ document.getElementById('new-case-name').value = '';
               </div>
               ${c.address ? `<p class="text-xs text-slate-500 mb-3">📍 ${escapeHtml(c.address)}</p>` : ''}
               <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs space-y-1.5 mb-4">
-                <div><strong>مدير المركز:</strong> ${admins.length > 0 ? admins.map(a => escapeHtml(a.full_name)).join('، ') : '<span class="text-rose-500">غير معيّن</span>'}</div>
+                <div><strong>مسئول المركز:</strong> ${admins.length > 0 ? admins.map(a => escapeHtml(a.full_name)).join('، ') : '<span class="text-rose-500">غير معيّن</span>'}</div>
                 <div><strong>عدد الأخصائيين:</strong> ${specialists.length} أخصائي</div>
               </div>
             </div>
