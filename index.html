@@ -60,7 +60,7 @@
       <div class="text-center mb-6">
         <div class="w-16 h-16 bg-blue-100 text-blue-700 rounded-2xl flex items-center justify-center mx-auto mb-3 text-3xl font-extrabold shadow-inner">📊</div>
         <h1 class="text-2xl font-extrabold text-slate-800">برنامج بورتيج للتقييم النمائي</h1>
-        <p class="text-slate-500 text-sm mt-1">منصة المراكز المتعددة لإدارة التقييم والتقارير</p>
+        <p class="text-slate-500 text-sm mt-1">منصة الدار المتعددة لإدارة التقييم والتقارير</p>
       </div>
 
       <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
@@ -78,7 +78,7 @@
           دخول إلى النظام
         </button>
       </form>
-      <p class="text-center text-xs text-slate-400 mt-5">يتم إنشاء حسابات المراكز والأخصائيين بواسطة الإدارة</p>
+      <p class="text-center text-xs text-slate-400 mt-5">يتم إنشاء حسابات الدار والأخصائيين بواسطة الإدارة</p>
     </div>
   </div>
 
@@ -95,7 +95,7 @@
 
       <div class="flex items-center gap-2 sm:gap-3">
         <button onclick="navigateTo('dashboard')" class="px-3 py-2 rounded-lg text-sm font-bold text-slate-700 hover:bg-slate-100 transition">📋 الحالات</button>
-        <button id="nav-centers-btn" onclick="navigateTo('centers')" class="hidden px-3 py-2 rounded-lg text-sm font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition">🏢 المراكز</button>
+        <button id="nav-centers-btn" onclick="navigateTo('centers')" class="hidden px-3 py-2 rounded-lg text-sm font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition">🏢 الدار</button>
         <button id="nav-users-btn" onclick="navigateTo('users')" class="hidden px-3 py-2 rounded-lg text-sm font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 transition">👥 فريق العمل</button>
         <div class="h-6 w-px bg-slate-200 hidden sm:block"></div>
         <div class="text-left hidden md:block">
@@ -132,7 +132,7 @@
 
     <div class="glass-card rounded-2xl p-4 mb-6 flex flex-col sm:flex-row gap-3">
       <div class="flex-1"><input type="text" id="search-cases" oninput="renderCasesList()" placeholder="🔍 ابحث باسم الطفل أو اسم الأخصائي..." class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none text-sm" /></div>
-      <select id="filter-center-select" onchange="renderCasesList()" class="hidden px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-indigo-700 outline-none"><option value="all">جميع المراكز 🏢</option></select>
+      <select id="filter-center-select" onchange="renderCasesList()" class="hidden px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-indigo-700 outline-none"><option value="all">جميع الدار 🏢</option></select>
       <select id="filter-cases" onchange="renderCasesList()" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-700 outline-none">
         <option value="all">جميع الحالات</option>
         <option value="pinned">المثبتة فقط 📌</option>
@@ -265,11 +265,11 @@
   <main id="view-centers" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 py-6">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
       <div>
-        <h2 class="text-2xl font-extrabold text-slate-800">إدارة المراكز والفروع</h2>
-        <p class="text-sm text-slate-500 mt-0.5">إنشاء مراكز مستقلة وتعيين مدير خاص لكل مركز</p>
+        <h2 class="text-2xl font-extrabold text-slate-800">إدارة الدار والفروع</h2>
+        <p class="text-sm text-slate-500 mt-0.5">إنشاء دار مستقلة وتعيين مسئول خاص لكل دار</p>
       </div>
       <button onclick="openCreateCenterModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-3 rounded-xl shadow-lg shadow-indigo-600/20 flex items-center gap-2 transition">
-        <span>🏢</span><span>إضافة مركز جديد + مديره</span>
+        <span>🏢</span><span>إضافة دار جديد + مديره</span>
       </button>
     </div>
     <div id="centers-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -347,13 +347,13 @@
   <div id="modal-create-center" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
       <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
-        <h3 class="text-lg font-extrabold text-slate-800">إضافة مركز جديد وتعيين مديره</h3>
+        <h3 class="text-lg font-extrabold text-slate-800">إضافة دار جديد وتعيين مديره</h3>
         <button onclick="closeModal('modal-create-center')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
       </div>
       <form onsubmit="handleCreateCenterAndAdmin(event)" class="space-y-3.5">
         <div class="bg-indigo-50 p-3 rounded-xl border border-indigo-100 space-y-2.5">
           <div class="text-xs font-extrabold text-indigo-800">1. بيانات الدار</div>
-          <div><label class="block text-xs font-bold text-slate-700 mb-1">اسم الدار / الفرع</label><input type="text" id="center-name-input" required placeholder="مثال: مركز الأمل للتأهيل" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none text-sm" /></div>
+          <div><label class="block text-xs font-bold text-slate-700 mb-1">اسم الدار / الفرع</label><input type="text" id="center-name-input" required placeholder="مثال: دار الأمل للتأهيل" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none text-sm" /></div>
           <div><label class="block text-xs font-bold text-slate-700 mb-1">العنوان أو الهاتف (اختياري)</label><input type="text" id="center-address-input" placeholder="الجيزة - شارع الهرم" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none text-sm" /></div>
         </div>
         <div class="bg-purple-50 p-3 rounded-xl border border-purple-100 space-y-2.5">
@@ -407,7 +407,7 @@
           <label class="block text-xs font-bold text-slate-700 mb-1">الدور / الصلاحية</label>
           <select id="admin-new-role" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-sm outline-none">
             <option value="specialist">أخصائي تقييم (Specialist)</option>
-            <option value="center_admin">مدير مركز (Center Admin)</option>
+            <option value="center_admin">مسئول دار (Center Admin)</option>
           </select>
         </div>
         <div><label class="block text-xs font-bold text-slate-700 mb-1">الاسم الكامل</label><input type="text" id="admin-new-name" required placeholder="أ. سارة أحمد" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 outline-none" /></div>
@@ -492,7 +492,7 @@
       const roleLabels = { 'super_admin': 'مدير النظام العام (Super Admin)', 'admin': 'مدير النظام العام (Super Admin)', 'center_admin': 'مسئول الدار', 'specialist': 'أخصائي تقييم' };
       document.getElementById('nav-user-role').textContent = roleLabels[profile.role] || profile.role;
 
-      const centerName = profile.centers?.name || (isSuperAdmin ? 'الإدارة العامة (جميع المراكز)' : 'بدون مركز');
+      const centerName = profile.centers?.name || (isSuperAdmin ? 'الإدارة العامة (جميع الدار)' : 'بدون دار');
       document.getElementById('nav-center-name').textContent = centerName;
 
       if (isSuperAdmin) {
@@ -522,7 +522,7 @@
       const filterSelect = document.getElementById('filter-center-select');
       if (currentProfile?.role === 'super_admin' || currentProfile?.role === 'admin') {
         filterSelect.classList.remove('hidden');
-        filterSelect.innerHTML = `<option value="all">جميع المراكز 🏢 (${allCenters.length})</option>` + allCenters.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+        filterSelect.innerHTML = `<option value="all">جميع دورالرعاية 🏢 (${allCenters.length})</option>` + allCenters.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
       } else { filterSelect.classList.add('hidden'); }
     }
 
@@ -657,7 +657,7 @@ async function loadCases() {
       const isSuperAdmin = currentProfile?.role === 'super_admin' || currentProfile?.role === 'admin';
       if (isSuperAdmin && allCenters.length > 0) {
         centerWrap.classList.remove('hidden');
-        centerSel.innerHTML = `<option value="">-- الإدارة العامة (بدون مركز) --</option>` + allCenters.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+        centerSel.innerHTML = `<option value="">-- الإدارة العامة (بدون دار) --</option>` + allCenters.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
       } else { centerWrap.classList.add('hidden'); }
       document.getElementById('new-case-domains-list').innerHTML = domains.map((d, idx) => `
         <label class="flex items-center gap-3 p-2 rounded-lg hover:bg-white cursor-pointer">
@@ -1028,13 +1028,13 @@ document.getElementById('new-case-name').value = '';
 
     // ==================== CENTERS & USERS MANAGEMENT ====================
     async function loadCentersView() {
-      setLoading(true, 'جاري تحميل المراكز...');
+      setLoading(true, 'جاري تحميل الدور...');
       await fetchAllCenters();
       const { data: profiles } = await supabaseClient.from('profiles').select('id, full_name, email, role, center_id');
       setLoading(false);
       const grid = document.getElementById('centers-grid');
       if (allCenters.length === 0) {
-        grid.innerHTML = `<div class="col-span-full glass-card rounded-2xl p-12 text-center"><div class="text-5xl mb-3">🏢</div><h3 class="text-lg font-extrabold text-slate-800">لا توجد مراكز مسجلة بعد</h3><p class="text-sm text-slate-500 mt-1">اضغط على "إضافة مركز جديد + مديره" لإنشاء أول مركز مستقل</p></div>`;
+        grid.innerHTML = `<div class="col-span-full glass-card rounded-2xl p-12 text-center"><div class="text-5xl mb-3">🏢</div><h3 class="text-lg font-extrabold text-slate-800">لا توجد مراكز مسجلة بعد</h3><p class="text-sm text-slate-500 mt-1">اضغط على "إضافة دار جديد + مسئول" لإنشاء أول دار مستقل</p></div>`;
         return;
       }
       grid.innerHTML = allCenters.map(c => {
@@ -1093,7 +1093,7 @@ document.getElementById('new-case-name').value = '';
       const roleBadge = {
         'super_admin': '<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-white">مدير عام</span>',
         'admin': '<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-white">مدير عام</span>',
-        'center_admin': '<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-indigo-100 text-indigo-800">مدير مركز</span>',
+        'center_admin': '<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-indigo-100 text-indigo-800">مسئول دار</span>',
         'specialist': '<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-blue-100 text-blue-800">أخصائي</span>'
       };
       document.getElementById('admin-users-tbody').innerHTML = (data || []).map(u => {
