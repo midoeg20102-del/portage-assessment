@@ -1120,20 +1120,51 @@ function getTodayISO() {
       document.getElementById('rep-details-container').innerHTML = getSelectedDomainObjects(activeCase).map(dom => {
         const dName = dom.domain_name, items = [];
         for (const cat of dom.age_categories) {
+          const catCount = (cat.questions && cat.questions.length) ? cat.questions.length : 1;
+          const defaultWeight = Number((12 / catCount).toFixed(2));
           for (const q of cat.questions) {
             const st = isQuestionAnswered(dName, cat.category_name, q.id);
             const isSkipped = activeCase.skipped_items.some(s => s.id === String(q.id) && s.domain === dName);
             let type = st === 'yes' ? 'correct' : (st === 'no' ? 'failed' : (isSkipped ? 'skipped' : null));
-            if (type && (reportFilter === 'all' || reportFilter === type)) items.push({ id: q.id, text: q.text, ageCategory: cat.category_name, type });
+            const itemWeight = q.weight !== undefined ? q.weight : (q.months !== undefined ? q.months : defaultWeight);
+            if (type && (reportFilter === 'all' || reportFilter === type)) {
+              items.push({ id: q.id, text: q.text, ageCategory: cat.category_name, weight: itemWeight, type });
+            }
           }
         }
         if (items.length === 0) return '';
         const rowsHtml = items.map(item => {
           let rowClass = item.type === 'failed' ? 'row-failed bg-rose-50' : (item.type === 'skipped' ? 'row-skipped bg-amber-50' : 'row-correct bg-emerald-50/60 print:hidden');
-          let statusLabel = item.type === 'failed' ? '<span class="text-rose-700 font-extrabold">يحتاج تنمية ❌</span>' : (item.type === 'skipped' ? '<span class="text-amber-700 font-extrabold">لم يتم الاجتياز ⚠️</span>' : '<span class="text-emerald-700 font-extrabold">مكتسب ✅</span>');
-          return `<tr class="${rowClass}"><td class="p-2 border border-slate-200 font-bold text-blue-700 text-center w-16">${item.id}</td><td class="p-2 border border-slate-200 text-right">${escapeHtml(item.text)}</td><td class="p-2 border border-slate-200 text-center text-xs text-slate-600 w-36">${escapeHtml(item.ageCategory)}</td><td class="p-2 border border-slate-200 text-center text-xs w-28">${statusLabel}</td></tr>`;
+          let statusLabel = item.type === 'failed'
+            ? '<span class="text-rose-700 font-extrabold">❌ يحتاج تنمية</span>'
+            : (item.type === 'skipped'
+              ? '<span class="text-amber-700 font-extrabold">⏭️ متخطى</span>'
+              : '<span class="text-emerald-700 font-extrabold">✅ مجتاز</span>');
+          return `<tr class="${rowClass}">
+            <td class="p-2 border border-slate-200 font-bold text-blue-700 text-center w-14">${item.id}</td>
+            <td class="p-2 border border-slate-200 text-right">${item.text}</td>
+            <td class="p-2 border border-slate-200 text-center text-xs font-bold text-slate-600 whitespace-nowrap">${item.ageCategory}</td>
+            <td class="p-2 border border-slate-200 text-center text-xs font-extrabold text-indigo-700 whitespace-nowrap">${item.weight} شهر</td>
+            <td class="p-2 border border-slate-200 text-center text-xs whitespace-nowrap">${statusLabel}</td>
+          </tr>`;
         }).join('');
-        return `<div class="domain-section border border-slate-200 rounded-2xl overflow-hidden"><div class="bg-slate-100 px-4 py-2.5 border-b border-slate-200 font-extrabold text-blue-800 text-sm">${escapeHtml(dName)}</div><table class="w-full border-collapse text-xs sm:text-sm"><thead><tr class="bg-blue-600 text-white"><th class="p-2 border border-blue-700">رقم</th><th class="p-2 border border-blue-700 text-right">البند / المهارة</th><th class="p-2 border border-blue-700">الفئة العمرية</th><th class="p-2 border border-blue-700">الحالة</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
+        return `<div class="domain-section border border-slate-200 rounded-2xl overflow-hidden">
+          <div class="bg-slate-100 px-4 py-2.5 border-b border-slate-200 font-extrabold text-blue-800 text-sm">${dName}</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-700 text-xs font-extrabold">
+                  <th class="p-2 border border-slate-200 text-center w-14">م</th>
+                  <th class="p-2 border border-slate-200 text-right">الهدف / البند</th>
+                  <th class="p-2 border border-slate-200 text-center">الفئة العمرية</th>
+                  <th class="p-2 border border-slate-200 text-center text-indigo-800">وزن الهدف</th>
+                  <th class="p-2 border border-slate-200 text-center">التقييم</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </div>`;
       }).join('');
     }
 
