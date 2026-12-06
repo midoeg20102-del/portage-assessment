@@ -700,7 +700,62 @@ document.getElementById('new-case-name').value = '';
    updateNewCaseAgePreview();
    openModal('modal-new-case');
  }
+function getTodayISO() {
+   const now = new Date();
+   const yyyy = now.getFullYear();
+   const mm = String(now.getMonth() + 1).padStart(2, '0');
+   const dd = String(now.getDate()).padStart(2, '0');
+   return `${yyyy}-${mm}-${dd}`;
+ }
 
+ function formatArabicDateInput(uiInput, hiddenId) {
+   let digits = uiInput.value.replace(/\D/g, '').slice(0, 8);
+   let formatted = digits;
+   if (digits.length > 4) {
+     formatted = digits.slice(0, 2) + '/' + digits.slice(2, 4) + '/' + digits.slice(4);
+   } else if (digits.length > 2) {
+     formatted = digits.slice(0, 2) + '/' + digits.slice(2);
+   }
+   uiInput.value = formatted;
+
+   const hiddenEl = document.getElementById(hiddenId);
+   if (digits.length === 8) {
+     const dd = digits.slice(0, 2);
+     const mm = digits.slice(2, 4);
+     const yyyy = digits.slice(4, 8);
+     hiddenEl.value = `${yyyy}-${mm}-${dd}`;
+   } else {
+     hiddenEl.value = '';
+   }
+   if (typeof updateNewCaseAgePreview === 'function') updateNewCaseAgePreview();
+ }
+
+ function syncArabicDateFields() {
+   const testHidden = document.getElementById('new-case-testdate');
+   const testUi = document.getElementById('new-case-testdate-ui');
+   if (testHidden && testUi && document.activeElement !== testUi) {
+     if (!testHidden.value && !testUi.value) {
+       testHidden.value = getTodayISO();
+     }
+     if (testHidden.value && testHidden.value.includes('-')) {
+       const [y, m, d] = testHidden.value.split('-');
+       const expected = `${d}/${m}/${y}`;
+       if (testUi.value !== expected) testUi.value = expected;
+     }
+   }
+
+   const dobHidden = document.getElementById('new-case-dob');
+   const dobUi = document.getElementById('new-case-dob-ui');
+   if (dobHidden && dobUi && document.activeElement !== dobUi) {
+     if (!dobHidden.value && dobUi.value.length === 10) {
+       dobUi.value = '';
+     } else if (dobHidden.value && dobHidden.value.includes('-') && !dobUi.value) {
+       const [y, m, d] = dobHidden.value.split('-');
+       dobUi.value = `${d}/${m}/${y}`;
+     }
+   }
+ }
+ setInterval(syncArabicDateFields, 250);
  function updateNewCaseAgePreview() {
    const dob = document.getElementById('new-case-dob').value;
    const testDate = document.getElementById('new-case-testdate').value;
