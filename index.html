@@ -1121,14 +1121,16 @@ function getTodayISO() {
         const dName = dom.domain_name, items = [];
         for (const cat of dom.age_categories) {
           const catCount = (cat.questions && cat.questions.length) ? cat.questions.length : 1;
-          const defaultWeight = Number((12 / catCount).toFixed(2));
+          const defaultDays = Math.round(360 / catCount);
           for (const q of cat.questions) {
             const st = isQuestionAnswered(dName, cat.category_name, q.id);
             const isSkipped = activeCase.skipped_items.some(s => s.id === String(q.id) && s.domain === dName);
             let type = st === 'yes' ? 'correct' : (st === 'no' ? 'failed' : (isSkipped ? 'skipped' : null));
-            const itemWeight = q.weight !== undefined ? q.weight : (q.months !== undefined ? q.months : defaultWeight);
+            const itemDays = q.days !== undefined
+              ? Math.round(Number(q.days))
+              : (q.weight !== undefined ? Math.round(Number(q.weight) * 30) : defaultDays);
             if (type && (reportFilter === 'all' || reportFilter === type)) {
-              items.push({ id: q.id, text: q.text, ageCategory: cat.category_name, weight: itemWeight, type });
+              items.push({ id: q.id, text: q.text, ageCategory: cat.category_name, days: itemDays, type });
             }
           }
         }
@@ -1140,11 +1142,12 @@ function getTodayISO() {
             : (item.type === 'skipped'
               ? '<span class="text-amber-700 font-extrabold">⏭️ متخطى</span>'
               : '<span class="text-emerald-700 font-extrabold">✅ مجتاز</span>');
+          const dayUnit = (item.days >= 3 && item.days <= 10) ? 'أيام' : 'يوم';
           return `<tr class="${rowClass}">
             <td class="p-2 border border-slate-200 font-bold text-blue-700 text-center w-14">${item.id}</td>
             <td class="p-2 border border-slate-200 text-right">${item.text}</td>
             <td class="p-2 border border-slate-200 text-center text-xs font-bold text-slate-600 whitespace-nowrap">${item.ageCategory}</td>
-            <td class="p-2 border border-slate-200 text-center text-xs font-extrabold text-indigo-700 whitespace-nowrap">${item.weight} شهر</td>
+            <td class="p-2 border border-slate-200 text-center text-xs font-extrabold text-indigo-700 whitespace-nowrap">${item.days} ${dayUnit}</td>
             <td class="p-2 border border-slate-200 text-center text-xs whitespace-nowrap">${statusLabel}</td>
           </tr>`;
         }).join('');
@@ -1164,6 +1167,9 @@ function getTodayISO() {
               <tbody>${rowsHtml}</tbody>
             </table>
           </div>
+        </div>`;
+      }).join('');
+    }
         </div>`;
       }).join('');
     }
