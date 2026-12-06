@@ -1170,10 +1170,7 @@ function getTodayISO() {
         </div>`;
       }).join('');
     }
-        </div>`;
-      }).join('');
-    }
-
+    
     function openEditDomainsModal() {
       document.getElementById('edit-domains-list').innerHTML = getSelectedDomainObjects(activeCase).map((d, idx) => {
         const res = activeCase.results[d.domain_name];
