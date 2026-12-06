@@ -206,11 +206,18 @@
         <button onclick="answerQuestion(true)" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold py-4 px-6 rounded-2xl text-lg shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2"><span>✅</span><span>نعم (يؤدي المهارة)</span></button>
         <button onclick="answerQuestion(false)" class="bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-extrabold py-4 px-6 rounded-2xl text-lg shadow-lg shadow-rose-600/25 transition flex items-center justify-center gap-2"><span>❌</span><span>لا (لا يؤديها)</span></button>
       </div>
-      <div class="flex items-center justify-between border-t border-slate-100 mt-8 pt-4">
-        <button onclick="prevQuestion()" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition">➡️ السؤال السابق</button>
-        <span id="test-question-counter" class="text-xs font-bold text-slate-400"></span>
-        <button onclick="nextQuestion()" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition">السؤال التالي ⬅️</button>
-      </div>
+      <div class="flex items-center justify-between gap-2 border-t border-slate-100 mt-8 pt-4">
+            <button onclick="prevQuestion()" class="px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition">➡️ السؤال السابق</button>
+            <div class="flex flex-col items-center gap-1.5">
+              <span id="test-question-counter" class="text-[11px] font-bold text-slate-400"></span>
+              <button type="button" onclick="(async () => { if (typeof saveActiveCase === 'function') await saveActiveCase(); else if (typeof persistCaseProgress === 'function') await persistCaseProgress(); if (typeof showToast === 'function') showToast('تم حفظ التعديلات بنجاح 💾', '✅'); })()"
+                class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-blue-600 hover:bg-blue-700 active:scale-95 shadow-md shadow-blue-600/20 transition flex items-center gap-1.5">
+                <span>💾</span>
+                <span>حفظ التعديلات</span>
+              </button>
+            </div>
+            <button onclick="nextQuestion()" class="px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition">السؤال التالي ⬅️</button>
+          </div>
     </div>
   </main>
 
