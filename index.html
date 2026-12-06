@@ -70,14 +70,27 @@
             class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 outline-none text-left" />
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label>
-          <input type="password" id="login-password" required placeholder="••••••••" dir="ltr"
-            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-600 outline-none text-left" />
-        </div>
+          <div>
+  <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label>
+  <div class="relative">
+    <input type="password" id="login-password" required placeholder="••••••••" dir="ltr"
+      class="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-left" />
+    <button type="button" onclick="const inp = document.getElementById('login-password'); const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; this.textContent = show ? '🙈' : '👁️';" title="إظهار / إخفاء كلمة المرور"
+      class="absolute inset-y-0 left-0 px-3.5 flex items-center text-slate-500 hover:text-blue-600 text-lg transition select-none">👁️</button>
+  </div>
+</div>
         <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-lg shadow-blue-600/30 transition">
           دخول إلى النظام
         </button>
       </form>
+      <div class="mt-6 pt-4 border-t border-slate-200/80 text-center space-y-1.5">
+  <p class="text-xs sm:text-sm font-bold text-slate-700">
+    إعداد: <span class="text-blue-700 font-extrabold">أ / نادية محمد</span>
+  </p>
+  <p class="text-xs font-semibold text-slate-500">
+    تصميم وتنفيذ: <span class="text-slate-800 font-bold">أ / محمود عبدالرازق</span>
+  </p>
+</div>
       <p class="text-center text-xs text-slate-400 mt-5">يتم إنشاء حسابات الدار والأخصائيين بواسطة الإدارة</p>
     </div>
   </div>
