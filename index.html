@@ -1176,21 +1176,56 @@ function getTodayISO() {
       const container = document.getElementById('rep-annual-plan-container');
       if (!container || !activeCase) return;
 
-      const getTxt = (id) => {
-        const el = document.getElementById(id);
-        return el ? el.textContent.trim() : '—';
+      const reportView = document.getElementById('view-report') || document;
+
+      // دالة ذكية تقرأ القيمة من العنصر نفسه أو من النص المجاور له في رأس التقرير
+      const extractByLabel = (labelKeywords, excludeExact = []) => {
+        const allEls = Array.from(reportView.querySelectorAll('div, span, p, td, h1, h2, h3, strong, b'));
+        for (const el of allEls) {
+          if (el.closest('#rep-annual-plan-container')) continue;
+          const txt = (el.textContent || '').trim();
+          if (!txt || txt.length > 140) continue;
+          for (const kw of labelKeywords) {
+            if (txt.includes(kw)) {
+              if (txt.includes(':')) {
+                const afterColon = txt.split(':').slice(1).join(':').trim();
+                if (afterColon && !excludeExact.includes(afterColon)) return afterColon;
+              }
+              const nextEl = el.nextElementSibling;
+              if (nextEl) {
+                const nextTxt = (nextEl.textContent || '').trim();
+                if (nextTxt && !excludeExact.includes(nextTxt)) return nextTxt;
+              }
+              const prevEl = el.previousElementSibling;
+              if (prevEl) {
+                const prevTxt = (prevEl.textContent || '').trim();
+                if (prevTxt && !excludeExact.includes(prevTxt)) return prevTxt;
+              }
+            }
+          }
+        }
+        return '';
       };
 
-      const caseName = activeCase.child_name || getTxt('rep-child-name');
-      const reportId = activeCase.id ? String(activeCase.id).slice(0, 8).toUpperCase() : getTxt('rep-report-id');
-      const dob = activeCase.dob ? activeCase.dob.split('-').reverse().join('/') : getTxt('rep-dob');
-      const testDate = activeCase.test_date ? activeCase.test_date.split('-').reverse().join('/') : getTxt('rep-test-date');
-      const chronoAge = getTxt('rep-chrono-age') !== '—'
-        ? getTxt('rep-chrono-age')
-        : (typeof formatChronologicalAge === 'function' ? formatChronologicalAge(activeCase.dob, activeCase.test_date) : '—');
-      const devAge = getTxt('rep-general-dev-age') !== '—' ? getTxt('rep-general-dev-age') : getTxt('rep-dev-age');
-      const specialist = activeCase.specialist_name || getTxt('rep-specialist');
-      const centerName = getTxt('rep-center-name') !== '—' ? getTxt('rep-center-name') : 'المؤسسة القومية لتنمية الأسرة والمجتمع';
+      // استخراج اسم الدار / المركز من أعلى التقرير
+      let detectedCenter = extractByLabel(['المركز', 'الدار', 'الجهة'], ['المركز / الجهة']);
+      if (!detectedCenter) {
+        const titleEl = Array.from(reportView.querySelectorAll('h1, h2, h3, p, div, span')).find(el => {
+          if (el.closest('#rep-annual-plan-container')) return false;
+          const t = (el.textContent || '').trim();
+          return (t.startsWith('دار ') || t.startsWith('مركز ') || t.startsWith('مؤسسة ')) && t.length < 100;
+        });
+        if (titleEl) detectedCenter = titleEl.textContent.trim();
+      }
+
+      const caseName = activeCase.name || activeCase.child_name || activeCase.childName || extractByLabel(['اسم الحالة']) || '—';
+      const reportId = extractByLabel(['رقم التقرير', 'رقم الملف']) || activeCase.report_number || (activeCase.id ? String(activeCase.id).slice(0, 8).toUpperCase() : '—');
+      const dob = activeCase.dob || extractByLabel(['تاريخ الميلاد']) || '—';
+      const testDate = extractByLabel(['تاريخ التقييم']) || (activeCase.test_date ? activeCase.test_date.split('-').reverse().join('-') : '—');
+      const chronoAge = extractByLabel(['العمر الزمني وقت التقييم', 'العمر الزمني']) || '—';
+      const devAge = extractByLabel(['العمر التطوري العام / النسبة', 'العمر التطوري العام', 'العمر التطوري']) || '—';
+      const specialist = activeCase.specialist || activeCase.specialist_name || extractByLabel(['الأخصائي']) || '—';
+      const centerName = detectedCenter || activeCase.center_name || 'المؤسسة القومية لتنمية الأسرة والمجتمع';
 
       const domainPlansHtml = getSelectedDomainObjects(activeCase).map(dom => {
         const dName = dom.domain_name;
@@ -1301,8 +1336,7 @@ function getTodayISO() {
 
           <!-- ترويسة الصفحة -->
           <div class="bg-blue-900 text-white text-center py-3 px-4 rounded-xl mb-3 border border-blue-950">
-            <h2 class="text-base sm:text-lg font-extrabold">برنامج بورتيج للتقييم النمائي — الخطة التربوية الفردية السنوية</h2>
-            <p class="text-xs text-blue-100 mt-0.5">المؤسسة القومية لتنمية الأسرة والمجتمع — نموذج خطة التدريب الفردية</p>
+            <h2 class="text-base sm:text-lg font-extrabold">برنامج بورتيج للتقييم النمائي — الخطة السنوية</h2>
           </div>
 
           <!-- جدول بيانات الحالة -->
