@@ -277,6 +277,7 @@
         </div>
       </div>
       <div id="rep-details-container" class="space-y-6"></div>
+      <div id="rep-annual-plan-container" class="mt-8 space-y-6" style="page-break-before: always; break-before: page;"></div>
     </div>
   </main>
 
@@ -1169,8 +1170,190 @@ function getTodayISO() {
           </div>
         </div>`;
       }).join('');
+      if (typeof renderAnnualPlanSection === 'function') renderAnnualPlanSection();
     }
-    
+    function renderAnnualPlanSection() {
+      const container = document.getElementById('rep-annual-plan-container');
+      if (!container || !activeCase) return;
+
+      const getTxt = (id) => {
+        const el = document.getElementById(id);
+        return el ? el.textContent.trim() : '—';
+      };
+
+      const caseName = activeCase.child_name || getTxt('rep-child-name');
+      const reportId = activeCase.id ? String(activeCase.id).slice(0, 8).toUpperCase() : getTxt('rep-report-id');
+      const dob = activeCase.dob ? activeCase.dob.split('-').reverse().join('/') : getTxt('rep-dob');
+      const testDate = activeCase.test_date ? activeCase.test_date.split('-').reverse().join('/') : getTxt('rep-test-date');
+      const chronoAge = getTxt('rep-chrono-age') !== '—'
+        ? getTxt('rep-chrono-age')
+        : (typeof formatChronologicalAge === 'function' ? formatChronologicalAge(activeCase.dob, activeCase.test_date) : '—');
+      const devAge = getTxt('rep-general-dev-age') !== '—' ? getTxt('rep-general-dev-age') : getTxt('rep-dev-age');
+      const specialist = activeCase.specialist_name || getTxt('rep-specialist');
+      const centerName = getTxt('rep-center-name') !== '—' ? getTxt('rep-center-name') : 'المؤسسة القومية لتنمية الأسرة والمجتمع';
+
+      const domainPlansHtml = getSelectedDomainObjects(activeCase).map(dom => {
+        const dName = dom.domain_name;
+        const selectedGoals = [];
+        let accumulatedDays = 0;
+        let totalCandidateCount = 0;
+
+        for (const cat of dom.age_categories) {
+          const catCount = (cat.questions && cat.questions.length) ? cat.questions.length : 1;
+          const defaultDays = Math.round(360 / catCount);
+
+          for (const q of cat.questions) {
+            const st = isQuestionAnswered(dName, cat.category_name, q.id);
+            const isSkipped = activeCase.skipped_items && activeCase.skipped_items.some(s => String(s.id) === String(q.id) && s.domain === dName);
+
+            // أخذ البنود (يحتاج تنمية مهارة + لم يتخطى) بالترتيب
+            if (st === 'no' || isSkipped) {
+              totalCandidateCount++;
+              const itemDays = q.days !== undefined
+                ? Math.round(Number(q.days))
+                : (q.weight !== undefined ? Math.round(Number(q.weight) * 30) : defaultDays);
+
+              // التوقف عند حد أقصى 370 يوماً وتجاهل الباقي
+              if (accumulatedDays + itemDays <= 370) {
+                accumulatedDays += itemDays;
+                selectedGoals.push({
+                  id: q.id,
+                  days: itemDays,
+                  text: q.text
+                });
+              }
+            }
+          }
+        }
+
+        if (selectedGoals.length === 0) return '';
+
+        const rowsHtml = selectedGoals.map((g, idx) => {
+          const dayUnit = (g.days >= 3 && g.days <= 10) ? 'أيام' : 'يوم';
+          const rowBg = idx % 2 === 1 ? 'bg-slate-50/70' : 'bg-white';
+          return `<tr class="${rowBg}" style="break-inside: avoid; page-break-inside: avoid;">
+            <td class="p-2 border border-slate-400 text-center align-middle font-bold text-slate-800">${idx + 1}</td>
+            <td class="p-2 border border-slate-400 text-center align-middle font-bold text-slate-800">${g.id}</td>
+            <td class="p-2 border border-slate-400 text-center align-middle font-extrabold text-blue-700 whitespace-nowrap">${g.days} ${dayUnit}</td>
+            <td class="p-2 border border-slate-400 text-center align-middle text-slate-900 leading-relaxed">${g.text}</td>
+            <td class="p-2 border border-slate-400 text-center align-middle"></td>
+            <td class="p-2 border border-slate-400 text-center align-middle"></td>
+            <td class="p-2 border border-slate-400 text-center align-middle"></td>
+          </tr>`;
+        }).join('');
+
+        const totalUnit = (accumulatedDays >= 3 && accumulatedDays <= 10) ? 'أيام' : 'يوم';
+        const capNote = totalCandidateCount > selectedGoals.length
+          ? ` (تم الاكتفاء بـ ${selectedGoals.length} من أصل ${totalCandidateCount} هدفاً لعدم تجاوز الحد السنوي 360–370 يوم)`
+          : '';
+
+        return `
+          <div class="mb-6" style="break-inside: avoid; page-break-inside: avoid;">
+            <table class="w-full border-collapse text-xs mb-1" dir="rtl">
+              <tr>
+                <td class="p-2.5 border border-blue-700 bg-blue-100 text-blue-900 font-extrabold text-center align-middle w-[70%]">
+                  خطة سنوية للمجال : ${dName}
+                </td>
+                <td class="p-2.5 border border-blue-700 bg-blue-50 text-blue-700 font-extrabold text-center align-middle w-[30%]">
+                  المعيار السنوي: 360 يوم
+                </td>
+              </tr>
+            </table>
+
+            <table class="w-full border-collapse text-xs" dir="rtl" style="table-layout: fixed;">
+              <thead>
+                <tr class="bg-blue-900 text-white font-extrabold">
+                  <th class="p-2 border border-slate-500 text-center align-middle" style="width: 4%;">م</th>
+                  <th class="p-2 border border-slate-500 text-center align-middle" style="width: 7%;">رقم الهدف</th>
+                  <th class="p-2 border border-slate-500 text-center align-middle" style="width: 8%;">وزن الهدف</th>
+                  <th class="p-2 border border-slate-500 text-center align-middle" style="width: 51%;">الهدف</th>
+                  <th class="p-2 border border-slate-500 text-center align-middle" style="width: 11%;">بداية</th>
+                  <th class="p-2 border border-slate-500 text-center align-middle" style="width: 11%;">نهاية</th>
+                  <th class="p-2 border border-slate-500 text-center align-middle" style="width: 8%;">ملاحظات</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+                <tr class="font-bold">
+                  <td colspan="2" class="p-2 border border-slate-400 bg-slate-200 text-blue-900 text-center align-middle">إجمالي الوزن:</td>
+                  <td class="p-2 border border-slate-400 bg-blue-100 text-blue-700 font-extrabold text-center align-middle">${accumulatedDays} ${totalUnit}</td>
+                  <td colspan="4" class="p-2 border border-slate-400 bg-slate-50 text-slate-600 font-normal text-center align-middle">
+                    عدد الأهداف المدرجة بالخطة: ${selectedGoals.length} أهداف (يحتاج تنمية مهارة + لم يتخطى بالترتيب)${capNote}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+      }).join('');
+
+      if (!domainPlansHtml) {
+        container.innerHTML = '';
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="bg-white border border-slate-300 rounded-2xl p-4 sm:p-6 shadow-sm print:shadow-none print:border-0 print:p-0" dir="rtl">
+          <!-- الشعار في وسط رأس الصفحة -->
+          <div class="flex justify-center items-center mb-2">
+            <img src="logo.png" alt="شعار المؤسسة القومية لتنمية الأسرة والمجتمع" class="h-20 w-auto object-contain" />
+          </div>
+
+          <!-- ترويسة الصفحة -->
+          <div class="bg-blue-900 text-white text-center py-3 px-4 rounded-xl mb-3 border border-blue-950">
+            <h2 class="text-base sm:text-lg font-extrabold">برنامج بورتيج للتقييم النمائي — الخطة التربوية الفردية السنوية</h2>
+            <p class="text-xs text-blue-100 mt-0.5">المؤسسة القومية لتنمية الأسرة والمجتمع — نموذج خطة التدريب الفردية</p>
+          </div>
+
+          <!-- جدول بيانات الحالة -->
+          <table class="w-full border-collapse text-xs mb-4" dir="rtl" style="table-layout: fixed;">
+            <tbody>
+              <tr>
+                <td class="p-2 border border-slate-400 bg-slate-200 text-blue-900 font-extrabold text-center align-middle" style="width: 18%;">اسم الحالة</td>
+                <td class="p-2 border border-slate-400 bg-white text-slate-900 font-bold text-center align-middle" style="width: 32%;">${caseName}</td>
+                <td class="p-2 border border-slate-400 bg-slate-200 text-blue-900 font-extrabold text-center align-middle" style="width: 19%;">رقم الملف / التقرير</td>
+                <td class="p-2 border border-slate-400 bg-white text-slate-900 font-bold text-center align-middle" style="width: 31%;">${reportId}</td>
+              </tr>
+              <tr>
+                <td class="p-2 border border-slate-400 bg-slate-200 text-blue-900 font-extrabold text-center align-middle">تاريخ الميلاد</td>
+                <td class="p-2 border border-slate-400 bg-white text-slate-900 font-bold text-center align-middle">${dob}</td>
+                <td class="p-2 border border-slate-400 bg-slate-200 text-blue-900 font-extrabold text-center align-middle">تاريخ التقييم</td>
+                <td class="p-2 border border-slate-400 bg-white text-slate-900 font-bold text-center align-middle">${testDate}</td>
+              </tr>
+              <tr>
+                <td class="p-2 border border-slate-400 bg-slate-200 text-blue-900 font-extrabold text-center align-middle">العمر الزمني</td>
+                <td class="p-2 border border-slate-400 bg-white text-slate-900 font-bold text-center align-middle">${chronoAge}</td>
+                <td class="p-2 border border-slate-400 bg-slate-200 text-blue-900 font-extrabold text-center align-middle">العمر التطوري العام</td>
+                <td class="p-2 border border-slate-400 bg-white text-slate-900 font-bold text-center align-middle">${devAge}</td>
+              </tr>
+              <tr>
+                <td class="p-2 border border-slate-400 bg-slate-200 text-blue-900 font-extrabold text-center align-middle">الأخصائي القائم بالتقييم</td>
+                <td class="p-2 border border-slate-400 bg-white text-slate-900 font-bold text-center align-middle">${specialist}</td>
+                <td class="p-2 border border-slate-400 bg-slate-200 text-blue-900 font-extrabold text-center align-middle">المركز / الجهة</td>
+                <td class="p-2 border border-slate-400 bg-white text-slate-900 font-bold text-center align-middle">${centerName}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- جداول الخطط السنوية للمجالات -->
+          ${domainPlansHtml}
+
+          <!-- التوقيعات الثلاثة -->
+          <table class="w-full text-xs text-center mt-6" dir="rtl" style="table-layout: fixed; break-inside: avoid; page-break-inside: avoid;">
+            <tr>
+              <td class="pb-8 font-extrabold text-blue-900 text-center">توقيع الأخصائي</td>
+              <td class="pb-8 font-extrabold text-blue-900 text-center">توقيع المشرف الفني</td>
+              <td class="pb-8 font-extrabold text-blue-900 text-center">اعتماد المدير</td>
+            </tr>
+            <tr>
+              <td class="text-slate-500 text-center">........................................</td>
+              <td class="text-slate-500 text-center">........................................</td>
+              <td class="text-slate-500 text-center">........................................</td>
+            </tr>
+          </table>
+        </div>
+      `;
+    }
     function openEditDomainsModal() {
       document.getElementById('edit-domains-list').innerHTML = getSelectedDomainObjects(activeCase).map((d, idx) => {
         const res = activeCase.results[d.domain_name];
