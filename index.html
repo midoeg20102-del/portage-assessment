@@ -1140,7 +1140,7 @@ function getTodayISO() {
           let statusLabel = item.type === 'failed'
             ? '<span class="text-rose-700 font-extrabold">❌ يحتاج تنمية</span>'
             : (item.type === 'skipped'
-              ? '<span class="text-amber-700 font-extrabold">⏭️ متخطى</span>'
+              ? '<span class="text-amber-700 font-extrabold">⏭️ لم يتخطي</span>'
               : '<span class="text-emerald-700 font-extrabold">✅ مجتاز</span>');
           const dayUnit = (item.days >= 3 && item.days <= 10) ? 'أيام' : 'يوم';
           return `<tr class="${rowClass}">
