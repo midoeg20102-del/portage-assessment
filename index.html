@@ -1172,61 +1172,54 @@ function getTodayISO() {
       }).join('');
       if (typeof renderAnnualPlanSection === 'function') renderAnnualPlanSection();
     }
-    function renderAnnualPlanSection() {
+function renderAnnualPlanSection() {
       const container = document.getElementById('rep-annual-plan-container');
       if (!container || !activeCase) return;
 
       const reportView = document.getElementById('view-report') || document;
 
-      // دالة ذكية تقرأ القيمة من العنصر نفسه أو من النص المجاور له في رأس التقرير
-      const extractByLabel = (labelKeywords, excludeExact = []) => {
-        const allEls = Array.from(reportView.querySelectorAll('div, span, p, td, h1, h2, h3, strong, b'));
-        for (const el of allEls) {
-          if (el.closest('#rep-annual-plan-container')) continue;
-          const txt = (el.textContent || '').trim();
-          if (!txt || txt.length > 140) continue;
-          for (const kw of labelKeywords) {
-            if (txt.includes(kw)) {
-              if (txt.includes(':')) {
-                const afterColon = txt.split(':').slice(1).join(':').trim();
-                if (afterColon && !excludeExact.includes(afterColon)) return afterColon;
-              }
-              const nextEl = el.nextElementSibling;
-              if (nextEl) {
-                const nextTxt = (nextEl.textContent || '').trim();
-                if (nextTxt && !excludeExact.includes(nextTxt)) return nextTxt;
-              }
-              const prevEl = el.previousElementSibling;
-              if (prevEl) {
-                const prevTxt = (prevEl.textContent || '').trim();
-                if (prevTxt && !excludeExact.includes(prevTxt)) return prevTxt;
-              }
+      // قراءة العناصر الأصغر (Leaf elements) فقط لتجنب سحب الصناديق المجمعة
+      const findLeafValueAfter = (labelKeyword) => {
+        const leaves = Array.from(reportView.querySelectorAll('span, p, div, td, strong, b, h1, h2, h3')).filter(el => {
+          if (el.closest('#rep-annual-plan-container')) return false;
+          return el.children.length === 0 && (el.textContent || '').trim().length > 0;
+        });
+
+        for (let i = 0; i < leaves.length; i++) {
+          const t = leaves[i].textContent.trim();
+          if (t === labelKeyword || t.startsWith(labelKeyword + ':') || t.startsWith(labelKeyword + ' :')) {
+            if (t.includes(':')) {
+              const val = t.split(':').slice(1).join(':').trim();
+              if (val) return val;
             }
+            if (leaves[i + 1]) return leaves[i + 1].textContent.trim();
           }
         }
         return '';
       };
 
-      // استخراج اسم الدار / المركز من أعلى التقرير
-      let detectedCenter = extractByLabel(['المركز', 'الدار', 'الجهة'], ['المركز / الجهة']);
-      if (!detectedCenter) {
-        const titleEl = Array.from(reportView.querySelectorAll('h1, h2, h3, p, div, span')).find(el => {
-          if (el.closest('#rep-annual-plan-container')) return false;
-          const t = (el.textContent || '').trim();
-          return (t.startsWith('دار ') || t.startsWith('مركز ') || t.startsWith('مؤسسة ')) && t.length < 100;
-        });
-        if (titleEl) detectedCenter = titleEl.textContent.trim();
+      // استخراج اسم الدار / المركز من أعلى التقرير الأصلي
+      let detectedCenter = '';
+      const topHeaders = Array.from(reportView.querySelectorAll('div, p, h1, h2, h3, span')).filter(el => {
+        if (el.closest('#rep-annual-plan-container')) return false;
+        return el.children.length === 0;
+      });
+      for (const el of topHeaders) {
+        const t = el.textContent.trim();
+        if ((t.startsWith('دار ') || t.startsWith('مركز ') || t.startsWith('مؤسسة ')) && t.length < 100) {
+          detectedCenter = t;
+          break;
+        }
       }
 
-      const caseName = activeCase.name || activeCase.child_name || activeCase.childName || extractByLabel(['اسم الحالة']) || '—';
-      const reportId = extractByLabel(['رقم التقرير', 'رقم الملف']) || activeCase.report_number || (activeCase.id ? String(activeCase.id).slice(0, 8).toUpperCase() : '—');
-      const dob = activeCase.dob || extractByLabel(['تاريخ الميلاد']) || '—';
-      const testDate = extractByLabel(['تاريخ التقييم']) || (activeCase.test_date ? activeCase.test_date.split('-').reverse().join('-') : '—');
-      const chronoAge = extractByLabel(['العمر الزمني وقت التقييم', 'العمر الزمني']) || '—';
-      const devAge = extractByLabel(['العمر التطوري العام / النسبة', 'العمر التطوري العام', 'العمر التطوري']) || '—';
-      const specialist = activeCase.specialist || activeCase.specialist_name || extractByLabel(['الأخصائي']) || '—';
+      const caseName = activeCase.name || activeCase.child_name || findLeafValueAfter('اسم الحالة') || '—';
+      const reportId = findLeafValueAfter('رقم التقرير') || activeCase.report_number || (activeCase.id ? String(activeCase.id).slice(0, 8).toUpperCase() : '—');
+      const dob = activeCase.dob || findLeafValueAfter('تاريخ الميلاد') || '—';
+      const testDate = findLeafValueAfter('تاريخ التقييم') || activeCase.test_date || '—';
+      const chronoAge = findLeafValueAfter('العمر الزمني وقت التقييم') || findLeafValueAfter('العمر الزمني') || '—';
+      const devAge = findLeafValueAfter('العمر التطوري العام / النسبة') || findLeafValueAfter('العمر التطوري العام') || '—';
+      const specialist = activeCase.specialist || activeCase.specialist_name || findLeafValueAfter('الأخصائي') || '—';
       const centerName = detectedCenter || activeCase.center_name || 'المؤسسة القومية لتنمية الأسرة والمجتمع';
-
       const domainPlansHtml = getSelectedDomainObjects(activeCase).map(dom => {
         const dName = dom.domain_name;
         const selectedGoals = [];
