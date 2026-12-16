@@ -440,6 +440,7 @@
           <select id="admin-new-role" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-sm outline-none">
             <option value="specialist">أخصائي تقييم (Specialist)</option>
             <option value="center_admin">مسئول دار (Center Admin)</option>
+            <option value="assistant_admin">مدير مساعد (متابعة وإشراف فقط)</option>
           </select>
         </div>
         <div><label class="block text-xs font-bold text-slate-700 mb-1">الاسم الكامل</label><input type="text" id="admin-new-name" required placeholder="أ. سارة أحمد" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 outline-none" /></div>
@@ -513,24 +514,40 @@
       setLoading(false);
       if (error || !profile) { showAuthView(); showToast('تعذر تحميل الصلاحيات. تأكد من تشغيل كود SQL في Supabase.', '⚠️'); return; }
       if (!profile.is_active) { await supabaseClient.auth.signOut(); showToast('تم إيقاف هذا الحساب من قبل الإدارة.', '🚫'); return; }
-      if (profile.role !== 'super_admin' && profile.centers && !profile.centers.is_active) { await supabaseClient.auth.signOut(); showToast('تم إيقاف حساب الدار من الإدارة العامة.', '🚫'); return; }
+      const isSuperAdmin = profile.role === 'super_admin' || profile.role === 'admin';
+      const isAssistantAdmin = profile.role === 'assistant_admin';
+      const canViewAllCenters = isSuperAdmin || isAssistantAdmin;
+
+      if (!canViewAllCenters && profile.centers && !profile.centers.is_active) { await supabaseClient.auth.signOut(); showToast('تم إيقاف حساب الدار من الإدارة العامة.', '⛔'); return; }
 
       currentProfile = profile;
       document.getElementById('view-auth').classList.add('hidden');
       document.getElementById('main-navbar').classList.remove('hidden');
       document.getElementById('nav-user-name').textContent = profile.full_name;
 
-      const isSuperAdmin = profile.role === 'super_admin' || profile.role === 'admin';
-      const roleLabels = { 'super_admin': 'مدير النظام العام (Super Admin)', 'admin': 'مدير النظام العام (Super Admin)', 'center_admin': 'مسئول الدار', 'specialist': 'أخصائي تقييم' };
+      const roleLabels = {
+        'super_admin': 'مدير النظام العام (Super Admin)',
+        'admin': 'مدير النظام العام (Super Admin)',
+        'assistant_admin': 'مدير مساعد (متابعة وإشراف)',
+        'center_admin': 'مسئول الدار',
+        'specialist': 'أخصائي تقييم'
+      };
       document.getElementById('nav-user-role').textContent = roleLabels[profile.role] || profile.role;
 
-      const centerName = profile.centers?.name || (isSuperAdmin ? 'الإدارة العامة (جميع الدار)' : 'بدون دار');
+      const centerName = profile.centers?.name || (canViewAllCenters ? 'الإدارة العامة (جميع الدور)' : 'بدون دار');
       document.getElementById('nav-center-name').textContent = centerName;
 
-      if (isSuperAdmin) {
-        document.getElementById('nav-centers-btn').classList.remove('hidden');
+      if (canViewAllCenters) {
+        if (isSuperAdmin) {
+          document.getElementById('nav-centers-btn').classList.remove('hidden');
+        } else {
+          document.getElementById('nav-centers-btn').classList.add('hidden');
+        }
         document.getElementById('nav-users-btn').classList.remove('hidden');
         document.getElementById('dashboard-center-badge').classList.add('hidden');
+        if (isAssistantAdmin) {
+          document.querySelectorAll('button[onclick*="openNewCaseModal"], button[onclick*="openCreateUserModal"]').forEach(b => b.classList.add('hidden'));
+        }
         await fetchAllCenters();
       } else if (profile.role === 'center_admin') {
         document.getElementById('nav-centers-btn').classList.add('hidden');
@@ -1444,41 +1461,26 @@ function renderAnnualPlanSection() {
       if (centerErr) { setLoading(false); showToast('خطأ في إنشاء الدار: ' + centerErr.message, '❌'); return; }
       const tempClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
       const { error: authErr } = await tempClient.auth.signUp({ email: adminEmail, password: adminPass, options: { data: { full_name: adminName, role: 'center_admin', center_id: newCenter.id } } });
-      setLoading(false);
-      if (authErr) { showToast('تم إنشاء الدار ولكن تعذر إنشاء حساب المسئول: ' + authErr.message, '⚠️'); return; }
-      closeModal('modal-create-center'); showToast(`تم إنشاء "${centerName}" وحساب مديره بنجاح!`, '✅'); await loadCentersView();
-    }
-
-    async function toggleCenterActive(centerId, newState) {
-      const { error } = await supabaseClient.from('centers').update({ is_active: newState }).eq('id', centerId);
-      if (!error) { showToast('تم تحديث حالة الدار', '✅'); await loadCentersView(); }
-    }
-
-    async function loadUsersView() {
-      setLoading(true, 'جاري تحميل فريق العمل...');
-      let { data, error } = await supabaseClient.from('profiles').select('*, centers:center_id(name)').order('created_at', { ascending: true });
-      if (error) { const fb = await supabaseClient.from('profiles').select('*').order('created_at', { ascending: true }); data = fb.data; error = fb.error; }
-      setLoading(false);
-      if (error) { showToast('خطأ في تحميل المستخدمين: ' + error.message, '❌'); return; }
-      const roleBadge = {
+    const roleBadge = {
         'super_admin': '<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-white">مدير عام</span>',
         'admin': '<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-white">مدير عام</span>',
+        'assistant_admin': '<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-100 text-amber-800">مدير مساعد</span>',
         'center_admin': '<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-indigo-100 text-indigo-800">مسئول دار</span>',
         'specialist': '<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-blue-100 text-blue-800">أخصائي</span>'
       };
       document.getElementById('admin-users-tbody').innerHTML = (data || []).map(u => {
-        const isSelf = u.id === currentUser.id, centerLabel = u.centers?.name || ((u.role === 'super_admin' || u.role === 'admin') ? 'الإدارة العامة' : '—');
+        const isSelf = u.id === currentUser.id, centerLabel = u.centers?.name || ((u.role === 'super_admin' || u.role === 'admin' || u.role === 'assistant_admin') ? 'الإدارة العامة' : '-');
         return `
-          <tr class="hover:bg-slate-50">
-            <td class="p-4 font-bold text-slate-800">${escapeHtml(u.full_name)} ${isSelf ? '<span class="text-xs text-blue-600">(أنت)</span>' : ''}</td>
-            <td class="p-4 text-slate-600" dir="ltr">${escapeHtml(u.email)}</td>
-            <td class="p-4 text-xs font-bold text-indigo-700">${escapeHtml(centerLabel)}</td>
-            <td class="p-4">${roleBadge[u.role] || u.role}</td>
-            <td class="p-4"><span class="px-2.5 py-1 rounded-lg text-xs font-bold ${u.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${u.is_active ? 'نشط' : 'موقوف'}</span></td>
-            <td class="p-4">${!isSelf && u.role !== 'super_admin' && u.role !== 'admin' ? `<button onclick="toggleUserActive('${u.id}', ${!u.is_active})" class="px-3 py-1.5 rounded-lg text-xs font-bold ${u.is_active ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}">${u.is_active ? 'إيقاف الحساب' : 'تفعيل الحساب'}</button>` : '<span class="text-xs text-slate-400">—</span>'}</td>
-          </tr>`;
+        <tr class="hover:bg-slate-50">
+          <td class="p-4 font-bold text-slate-800">${escapeHtml(u.full_name)} ${isSelf ? '<span class="text-xs text-blue-600">(أنت)</span>' : ''}</td>
+          <td class="p-4 text-slate-600" dir="ltr">${escapeHtml(u.email)}</td>
+          <td class="p-4 text-xs font-bold text-indigo-700">${escapeHtml(centerLabel)}</td>
+          <td class="p-4">${roleBadge[u.role] || u.role}</td>
+          <td class="p-4"><span class="px-2.5 py-1 rounded-lg text-xs font-bold ${u.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${u.is_active ? 'نشط' : 'موقوف'}</span></td>
+          <td class="p-4">${currentProfile?.role !== 'assistant_admin' && !isSelf && u.role !== 'super_admin' && u.role !== 'admin' ? `<button onclick="toggleUserActive('${u.id}', ${!u.is_active})" class="px-3 py-1.5 rounded-lg text-xs font-bold ${u.is_active ? 'bg-rose-50 text-rose-600 hover:bg-rose-100' : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100'}">${u.is_active ? 'إيقاف الحساب' : 'تفعيل الحساب'}</button>` : '—'}</td>
+        </tr>`;
       }).join('');
-    }
+           }
 
     function openCreateUserModal() {
       ['admin-new-name', 'admin-new-email', 'admin-new-password'].forEach(id => document.getElementById(id).value = '');
