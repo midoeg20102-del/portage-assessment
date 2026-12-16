@@ -607,14 +607,21 @@ async function loadCases() {
     }
 
     function updateDashboardStats() {
-      document.getElementById('stat-total-cases').textContent = allCases.length;
-      const completed = allCases.filter(c => c.overall && c.overall.developmentalQuotient > 0).length;
-      document.getElementById('stat-completed-cases').textContent = completed;
-      document.getElementById('stat-inprogress-cases').textContent = allCases.length - completed;
-      document.getElementById('stat-pinned-cases').textContent = allCases.filter(c => c.is_pinned).length;
-    }
+      const centerSelect = document.getElementById('filter-center-select');
+      const centerFilter = centerSelect ? centerSelect.value : 'all';
+      const isSuperAdmin = currentProfile?.role === 'super_admin' || currentProfile?.role === 'admin';
+      const targetCases = (isSuperAdmin && centerFilter && centerFilter !== 'all')
+        ? allCases.filter(c => c.center_id === centerFilter)
+        : allCases;
 
+      document.getElementById('stat-total-cases').textContent = targetCases.length;
+      const completed = targetCases.filter(c => c.overall && c.overall.developmentalQuotient > 0).length;
+      document.getElementById('stat-completed-cases').textContent = completed;
+      document.getElementById('stat-inprogress-cases').textContent = targetCases.length - completed;
+      document.getElementById('stat-pinned-cases').textContent = targetCases.filter(c => c.is_pinned).length;
+    }
     function renderCasesList() {
+      updateDashboardStats();
       const search = document.getElementById('search-cases').value.trim().toLowerCase();
       const filter = document.getElementById('filter-cases').value;
       const centerFilter = document.getElementById('filter-center-select').value;
