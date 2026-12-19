@@ -667,7 +667,7 @@ async function loadCases() {
       if (filtered.length === 0) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
       empty.classList.add('hidden');
       const showSpecialistTag = currentProfile?.role !== 'specialist';
-
+const showCenterTag = currentProfile?.role === 'super_admin' || currentProfile?.role === 'admin' || currentProfile?.role === 'assistant_admin';
       grid.innerHTML = filtered.map(c => {
         const hasResults = c.overall && Object.keys(c.results || {}).length > 0;
         const dq = hasResults ? c.overall.developmentalQuotient : null;
