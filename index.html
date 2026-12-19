@@ -643,8 +643,7 @@ async function loadCases() {
       const filter = document.getElementById('filter-cases').value;
       const centerFilter = document.getElementById('filter-center-select').value;
       const sort = document.getElementById('sort-cases').value;
-      const isSuperAdmin = currentProfile?.role === 'super_admin' || currentProfile?.role === 'admin';
-
+const isSuperAdmin = currentProfile?.role === 'super_admin' || currentProfile?.role === 'admin' || currentProfile?.role === 'assistant_admin';
       let filtered = allCases.filter(c => {
         const sp = c.profiles?.full_name || '', cn = c.centers?.name || '';
         if (!c.name.toLowerCase().includes(search) && !sp.toLowerCase().includes(search) && !cn.toLowerCase().includes(search)) return false;
