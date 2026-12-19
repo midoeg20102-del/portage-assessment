@@ -1461,6 +1461,18 @@ function renderAnnualPlanSection() {
       if (centerErr) { setLoading(false); showToast('خطأ في إنشاء الدار: ' + centerErr.message, '❌'); return; }
       const tempClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
       const { error: authErr } = await tempClient.auth.signUp({ email: adminEmail, password: adminPass, options: { data: { full_name: adminName, role: 'center_admin', center_id: newCenter.id } } });
+      setLoading(false);
+      if (authErr) { showToast('تم إنشاء الدار، لكن فشل إنشاء حساب المدير: ' + authErr.message, '⚠️'); }
+      else { showToast('تم إنشاء الدار وحساب المدير بنجاح!', '✅'); }
+      closeModal('modal-create-center');
+      await fetchAllCenters();
+      if (typeof renderCentersView === 'function') renderCentersView();
+    }
+
+    async function loadUsersView() {
+      let query = supabaseClient.from('profiles').select('*, centers(name)').order('created_at', { ascending: false });
+      const { data, error } = await query;
+      if (error) { showToast('خطأ في تحميل المستخدمين: ' + error.message, '❌'); return; }
     const roleBadge = {
         'super_admin': '<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-white">مدير عام</span>',
         'admin': '<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-white">مدير عام</span>',
