@@ -626,8 +626,7 @@ async function loadCases() {
     function updateDashboardStats() {
       const centerSelect = document.getElementById('filter-center-select');
       const centerFilter = centerSelect ? centerSelect.value : 'all';
-      const isSuperAdmin = currentProfile?.role === 'super_admin' || currentProfile?.role === 'admin';
-      const targetCases = (isSuperAdmin && centerFilter && centerFilter !== 'all')
+const isSuperAdmin = currentProfile?.role === 'super_admin' || currentProfile?.role === 'admin' || currentProfile?.role === 'assistant_admin';      const targetCases = (isSuperAdmin && centerFilter && centerFilter !== 'all')
         ? allCases.filter(c => c.center_id === centerFilter)
         : allCases;
 
