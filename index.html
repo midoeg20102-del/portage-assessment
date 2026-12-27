@@ -519,8 +519,7 @@
       if (error || !profile) { showAuthView(); showToast('تعذر تحميل الصلاحيات. تأكد من تشغيل كود SQL في Supabase.', '⚠️'); return; }
       if (!profile.is_active) { await supabaseClient.auth.signOut(); showToast('تم إيقاف هذا الحساب من قبل الإدارة.', '🚫'); return; }
       const isSuperAdmin = profile.role === 'super_admin' || profile.role === 'admin';
-      const isAssistantAdmin = profile.role === 'assistant_admin';
-      const canViewAllCenters = isSuperAdmin || isAssistantAdmin;
+const isAssistantAdmin = profile.role === 'assistant_admin' || profile.role === 'center_supervisor';      const canViewAllCenters = isSuperAdmin || isAssistantAdmin;
 
       if (!canViewAllCenters && profile.centers && !profile.centers.is_active) { await supabaseClient.auth.signOut(); showToast('تم إيقاف حساب الدار من الإدارة العامة.', '⛔'); return; }
 
