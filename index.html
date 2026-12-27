@@ -134,7 +134,11 @@
         <span>إضافة حالة جديدة</span>
       </button>
     </div>
-
+    
+<div id="section-tabs" class="flex items-center gap-2 mb-4">
+        <button id="tab-dar" onclick="switchSection('dar')" class="px-4 py-2 rounded-xl text-sm font-extrabold bg-indigo-600 text-white shadow-sm transition">🏢 الدور</button>
+        <button id="tab-center" onclick="switchSection('center')" class="px-4 py-2 rounded-xl text-sm font-extrabold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">🏫 المراكز والحضانات</button>
+      </div>
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
       <div class="glass-card rounded-2xl p-4"><div class="text-xs font-bold text-slate-500">إجمالي الحالات</div><div id="stat-total-cases" class="text-2xl font-extrabold text-slate-800 mt-1">0</div></div>
       <div class="glass-card rounded-2xl p-4"><div class="text-xs font-bold text-slate-500">تقييمات مكتملة</div><div id="stat-completed-cases" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div></div>
@@ -623,12 +627,45 @@ async function loadCases() {
       renderCasesList();
     }
 
+    let currentSection = 'dar';
+
+function switchSection(section) {
+  currentSection = section;
+  const tabDar = document.getElementById('tab-dar');
+  const tabCenter = document.getElementById('tab-center');
+  if (tabDar && tabCenter) {
+    if (section === 'dar') {
+      tabDar.className = 'px-4 py-2 rounded-xl text-sm font-extrabold bg-indigo-600 text-white shadow-sm transition';
+      tabCenter.className = 'px-4 py-2 rounded-xl text-sm font-extrabold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition';
+    } else {
+      tabCenter.className = 'px-4 py-2 rounded-xl text-sm font-extrabold bg-emerald-600 text-white shadow-sm transition';
+      tabDar.className = 'px-4 py-2 rounded-xl text-sm font-extrabold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition';
+    }
+  }
+  updateCenterFilterDropdown();
+  renderCasesList();
+}
+
+function updateCenterFilterDropdown() {
+  const filterSelect = document.getElementById('filter-center-select');
+  if (!filterSelect) return;
+  const list = allCenters.filter(c => (c.type || 'dar') === currentSection);
+  const label = currentSection === 'center' ? 'جميع المراكز والحضانات' : 'جميع دور الرعاية';
+  const icon = currentSection === 'center' ? '🏫' : '🏢';
+  filterSelect.innerHTML = `<option value="all">${label} ${icon} (${list.length})</option>` + list.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+  filterSelect.value = 'all';
+}
     function updateDashboardStats() {
-      const centerSelect = document.getElementById('filter-center-select');
-      const centerFilter = centerSelect ? centerSelect.value : 'all';
-const isSuperAdmin = currentProfile?.role === 'super_admin' || currentProfile?.role === 'admin' || currentProfile?.role === 'assistant_admin';      const targetCases = (isSuperAdmin && centerFilter && centerFilter !== 'all')
-        ? allCases.filter(c => c.center_id === centerFilter)
-        : allCases;
+const centerSelect = document.getElementById('filter-center-select');
+  const centerFilter = centerSelect ? centerSelect.value : 'all';
+  const isSuperAdmin = currentProfile?.role === 'super_admin' || currentProfile?.role === 'admin' || currentProfile?.role === 'assistant_admin' || currentProfile?.role === 'center_supervisor';
+  const sectionCenterIds = allCenters.filter(c => (c.type || 'dar') === currentSection).map(c => c.id);
+  let targetCases = allCases;
+  if (isSuperAdmin) {
+    targetCases = (centerFilter && centerFilter !== 'all')
+      ? allCases.filter(c => c.center_id === centerFilter)
+      : allCases.filter(c => sectionCenterIds.includes(c.center_id));
+  }
 
       document.getElementById('stat-total-cases').textContent = targetCases.length;
       const completed = targetCases.filter(c => c.overall && c.overall.developmentalQuotient > 0).length;
@@ -642,11 +679,13 @@ const isSuperAdmin = currentProfile?.role === 'super_admin' || currentProfile?.r
       const filter = document.getElementById('filter-cases').value;
       const centerFilter = document.getElementById('filter-center-select').value;
       const sort = document.getElementById('sort-cases').value;
-const isSuperAdmin = currentProfile?.role === 'super_admin' || currentProfile?.role === 'admin' || currentProfile?.role === 'assistant_admin';
+const isSuperAdmin = currentProfile?.role === 'super_admin' || currentProfile?.role === 'admin' || currentProfile?.role === 'assistant_admin' || currentProfile?.role === 'center_supervisor';
+  const sectionCenterIds = allCenters.filter(c => (c.type || 'dar') === currentSection).map(c => c.id);   
       let filtered = allCases.filter(c => {
         const sp = c.profiles?.full_name || '', cn = c.centers?.name || '';
         if (!c.name.toLowerCase().includes(search) && !sp.toLowerCase().includes(search) && !cn.toLowerCase().includes(search)) return false;
         if (isSuperAdmin && centerFilter !== 'all' && c.center_id !== centerFilter) return false;
+        if (isSuperAdmin && centerFilter === 'all' && !sectionCenterIds.includes(c.center_id)) return false;
         const isCompleted = c.overall && Object.keys(c.results || {}).length > 0;
         if (filter === 'pinned') return c.is_pinned;
         if (filter === 'completed') return isCompleted;
