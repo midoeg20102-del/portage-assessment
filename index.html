@@ -1537,7 +1537,7 @@ let query = supabaseClient.from('profiles').select('*, centers(name, type)').ord
         'admin': '<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-white">مدير عام</span>',
         'assistant_admin': '<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-100 text-amber-800">مدير مساعد</span>',
         'center_admin': '<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-indigo-100 text-indigo-800">مسئول دار</span>',
-      'center_supervisor': '<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-100 text-emerald-800">مشرف مراكز وحضانات</span>',
+      'center_supervisor': '<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-100 text-emerald-800">مدير مساعد مراكز وحضانات</span>',
         'specialist': '<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-blue-100 text-blue-800">أخصائي</span>'
       };
       document.getElementById('admin-users-tbody').innerHTML = (data || []).map(u => {
