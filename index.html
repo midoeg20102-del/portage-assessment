@@ -533,13 +533,13 @@
         'super_admin': 'مدير النظام العام (Super Admin)',
         'admin': 'مدير النظام العام (Super Admin)',
         'assistant_admin': 'مدير مساعد (متابعة وإشراف)',
+        'center_supervisor': 'مدير مساعد - المراكز والحضانات (متابعة وإشراف)',
         'center_admin': 'مسئول الدار',
         'specialist': 'أخصائي تقييم'
       };
       document.getElementById('nav-user-role').textContent = roleLabels[profile.role] || profile.role;
 
-      const centerName = profile.centers?.name || (canViewAllCenters ? 'الإدارة العامة (جميع الدور)' : 'بدون دار');
-      document.getElementById('nav-center-name').textContent = centerName;
+const centerName = profile.centers?.name || (profile.role === 'center_supervisor' ? 'الإدارة العامة (المراكز والحضانات)' : (canViewAllCenters ? 'الإدارة العامة (جميع الدور)' : 'بدون دار'));      document.getElementById('nav-center-name').textContent = centerName;
 
       if (canViewAllCenters) {
         if (isSuperAdmin) {
