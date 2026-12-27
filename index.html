@@ -1416,6 +1416,18 @@ function renderAnnualPlanSection() {
     }
 
     // ==================== CENTERS & USERS MANAGEMENT ====================
+    async function updateCenterType(centerId, newType) {
+  setLoading(true);
+  const { error } = await supabaseClient.from('centers').update({ type: newType }).eq('id', centerId);
+  setLoading(false);
+  if (error) {
+    showToast('حدث خطأ أثناء تحديث التصنيف: ' + error.message, '❌');
+    return;
+  }
+  showToast(newType === 'center' ? 'تم النقل إلى المراكز / الحضانات' : 'تم النقل إلى الدور', '✅');
+  await fetchAllCenters();
+  await loadCentersView();
+}
     async function loadCentersView() {
       setLoading(true, 'جاري تحميل الدور...');
       await fetchAllCenters();
@@ -1440,6 +1452,13 @@ function renderAnnualPlanSection() {
               <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs space-y-1.5 mb-4">
                 <div><strong>مسئول الدار:</strong> ${admins.length > 0 ? admins.map(a => escapeHtml(a.full_name)).join('، ') : '<span class="text-rose-500">غير معيّن</span>'}</div>
                 <div><strong>عدد الأخصائيين:</strong> ${specialists.length} أخصائي</div>
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200">
+            <strong>التصنيف:</strong>
+            <select onchange="updateCenterType('${c.id}', this.value)" class="text-xs font-bold bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-700">
+              <option value="dar" ${(c.type || 'dar') === 'dar' ? 'selected' : ''}>دار رعاية</option>
+              <option value="center" ${c.type === 'center' ? 'selected' : ''}>مركز / حضانة</option>
+            </select>
+          </div>
               </div>
             </div>
             <div class="flex gap-2 pt-3 border-t border-slate-100">
