@@ -726,7 +726,7 @@ const showCenterTag = currentProfile?.role === 'super_admin' || currentProfile?.
               ${currentProfile?.role !== 'assistant_admin' ? `
               <div class="flex items-center gap-1">
                 <button onclick="togglePinCase('${c.id}', ${!c.is_pinned})" class="p-1.5 rounded-lg hover:bg-slate-100 text-sm ${c.is_pinned ? 'text-blue-600' : 'text-slate-400'}">📌</button>
-                <button onclick="deleteCase('${c.id}', '${escapeHtml(c.name)}')" class="p-1.5 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 text-sm">🗑️</button>
+${['super_admin', 'admin', 'center_admin'].includes(currentProfile?.role) ? `<button onclick="deleteCase('${c.id}', '${escapeHtml(c.name)}')" class="p-1.5 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-600 text-sm">🗑️</button>` : ''}
               </div>` : ''}
             </div>
             <div class="flex flex-wrap items-center gap-2 mb-3">
